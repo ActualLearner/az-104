@@ -1005,18 +1005,26 @@ def build_master_guides(items):
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AZ-104 Exam #5 Master Error Guide (26 Missed + Verified Limits)</title>
   <style>
+    * {{ box-sizing: border-box; }}
+    html, body {{ max-width: 100%; overflow-x: hidden; }}
     body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 1.5rem; line-height: 1.55; }}
-    .wrap {{ max-width: 1080px; margin: 0 auto; }}
+    .wrap {{ max-width: 1080px; margin: 0 auto; width: 100%; }}
     .hero {{ background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; padding: 1.75rem; border-radius: 12px; margin-bottom: 1.25rem; }}
     .nav-row {{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }}
     .btn {{ display: inline-block; padding: 0.55rem 0.95rem; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; }}
     .btn-red {{ background: #dc2626; color: #fff; }}
     .btn-light {{ background: #fff; color: #0f172a; }}
-    .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }}
-    code {{ background: #f1f5f9; padding: 0.1rem 0.32rem; border-radius: 4px; font-size: 0.82em; }}
-    table {{ width: 100%; border-collapse: collapse; margin: 0.5rem 0; }}
+    .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; overflow-wrap: anywhere; word-break: break-word; }}
+    code {{ background: #f1f5f9; padding: 0.1rem 0.32rem; border-radius: 4px; font-size: 0.82em; overflow-wrap: anywhere; word-break: break-word; }}
+    pre {{ max-width: 100%; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }}
+    table {{ display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-collapse: collapse; margin: 0.5rem 0; }}
     th, td {{ padding: 0.45rem 0.6rem; border: 1px solid #e2e8f0; text-align: left; font-size: 0.8rem; }}
     th {{ background: #f8fafc; }}
+    @media (max-width: 768px) {{
+      body {{ padding: 0.65rem; }}
+      .hero {{ padding: 1.1rem; }}
+      .card {{ padding: 0.9rem; }}
+    }}
   </style>
 </head>
 <body>

@@ -366,25 +366,32 @@ def build_all():
     .toolbar input[type="search"] {{ flex:1; min-width:210px; padding:0.45rem 0.7rem; border:1px solid #cbd5e1; border-radius:7px; font-size:0.85rem; }}
     .pill-btn {{ padding:0.35rem 0.65rem; border:1px solid #cbd5e1; background:#fff; border-radius:999px; font-size:0.76rem; font-weight:700; cursor:pointer; color:#334155; }}
     .pill-btn.active {{ background:#0f172a; color:#fff; border-color:#0f172a; }}
-    .dd-card {{ background:#fff; border:1px solid #cbd5e1; border-left:4px solid #2563eb; border-radius:10px; padding:1rem 1.15rem; margin-bottom:0.85rem; }}
+    .dd-card {{ background:#fff; border:1px solid #cbd5e1; border-left:4px solid #2563eb; border-radius:10px; padding:1rem 1.15rem; margin-bottom:0.85rem; overflow-wrap:anywhere; word-break:break-word; }}
     .dd-card h3 {{ margin:0 0 0.45rem; font-size:0.98rem; color:#1e3a8a; }}
     .dd-card ul {{ margin:0.25rem 0 0 1.2rem; padding:0; font-size:0.83rem; color:#1e293b; }}
     .dd-card li {{ margin-bottom:0.38rem; }}
     .dom-section {{ margin-top:1.4rem; }}
-    .dom-section h2 {{ font-size:1.12rem; background:#0f172a; color:#fff; padding:0.6rem 0.9rem; border-radius:8px; display:flex; justify-content:space-between; align-items:center; }}
-    .cnt-pill {{ font-size:0.75rem; background:rgba(255,255,255,0.16); padding:0.15rem 0.55rem; border-radius:999px; }}
+    .dom-section h2 {{ font-size:1.12rem; background:#0f172a; color:#fff; padding:0.6rem 0.9rem; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; }}
+    .cnt-pill {{ font-size:0.75rem; background:rgba(255,255,255,0.16); padding:0.15rem 0.55rem; border-radius:999px; white-space:nowrap; }}
     .err-item {{ background:#fff; border:1px solid var(--border); border-radius:8px; padding:0.65rem 0.85rem; margin-bottom:0.5rem; transition:opacity 0.15s; }}
     .err-item.checked {{ opacity:0.5; background:#f1f5f9; }}
     .chk-wrap {{ display:flex; gap:0.65rem; align-items:flex-start; cursor:pointer; }}
     .rev-check {{ margin-top:0.25rem; width:16px; height:16px; flex-shrink:0; }}
-    .err-body {{ flex:1; min-width:0; }}
+    .err-body {{ flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; }}
     .err-head {{ display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.25rem; }}
     .src-pill {{ font-size:0.7rem; font-weight:800; padding:0.12rem 0.45rem; border-radius:5px; background:#e0e7ff; color:#3730a3; white-space:nowrap; }}
     .err-title {{ font-size:0.88rem; color:#0f172a; }}
-    .trap {{ font-size:0.8rem; color:#991b1b; background:#fef2f2; padding:0.22rem 0.5rem; border-radius:5px; margin-bottom:0.25rem; }}
-    .rule {{ font-size:0.82rem; color:#065f46; background:#ecfdf5; padding:0.25rem 0.5rem; border-radius:5px; }}
-    code {{ background:#f1f5f9; padding:0.08rem 0.28rem; border-radius:4px; font-size:0.82em; }}
+    .trap {{ font-size:0.8rem; color:#991b1b; background:#fef2f2; padding:0.22rem 0.5rem; border-radius:5px; margin-bottom:0.25rem; overflow-wrap:anywhere; }}
+    .rule {{ font-size:0.82rem; color:#065f46; background:#ecfdf5; padding:0.25rem 0.5rem; border-radius:5px; overflow-wrap:anywhere; }}
+    code {{ background:#f1f5f9; padding:0.08rem 0.28rem; border-radius:4px; font-size:0.82em; overflow-wrap:anywhere; word-break:break-word; }}
     .btn-top {{ display:inline-block; padding:0.45rem 0.85rem; border-radius:7px; text-decoration:none; font-weight:700; font-size:0.8rem; margin-right:0.4rem; margin-top:0.4rem; }}
+    @media (max-width: 768px) {{
+      body {{ padding:0.6rem; }}
+      .hero {{ padding:1rem; }}
+      .schedule {{ padding:0.85rem 0.95rem; }}
+      .toolbar {{ position:static; padding:0.65rem; }}
+      .dd-card {{ padding:0.85rem 0.95rem; }}
+    }}
   </style>
 </head>
 <body>
