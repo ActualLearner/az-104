@@ -1,13 +1,22 @@
-const CACHE_NAME = 'az104-hub-v9';
+const CACHE_NAME = 'az104-hub-v23';
 const ASSETS = [
   './',
   './index.html',
+  './final_exam_eve_master_review.html',
   './exam_simulator.html',
+  './exam_questions_errors_6.js',
+  './exam_questions_errors_5.js',
+  './exam_questions_errors_3_and_4.js',
   './exam_questions_exam1.js',
   './exam_questions_exam2.js',
   './exam_questions_exam3.js',
   './exam_engine.js',
   './error_journal.html',
+  './exam6_master_error_guide.html',
+  './exam5_master_error_guide.html',
+  './combined_exam3_and_exam4_master_error_guide.html',
+  './questions_1_to_90_exam4_master_guide.html',
+  './questions_1_to_88_exam3_master_guide.html',
   './app_service_deployment_and_auth_master_guide.html',
   './azure_abac_role_assignment_conditions_master_guide.html',
   './questions_11_to_60_master_guide.html',

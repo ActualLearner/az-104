@@ -193,8 +193,10 @@
           clearInterval(timerInterval);
           dom.btnCheckAnswer.style.display = 'inline-flex';
           const q = activeQuestions[currentIndex];
-          if (q && isQuestionAnswered(q.id)) {
+          if (q && isPracticeFeedbackReady(q)) {
             renderPracticeExplanation();
+          } else if (dom.explanationCard) {
+            dom.explanationCard.style.display = 'none';
           }
         }
         updateOptionHighlighting();
@@ -210,7 +212,15 @@
     if (dom.btnCheckAnswer) {
       dom.btnCheckAnswer.addEventListener('click', () => {
         const q = activeQuestions[currentIndex];
-        if (!isQuestionAnswered(q.id)) {
+        if (!q) return;
+        if (isMultiSelectQuestion(q)) {
+          const req = getRequiredSelectionCount(q);
+          const cnt = getSelectedCount(q, userAnswers[q.id]);
+          if (cnt < req) {
+            showToast(`Please select ${req} options (${cnt}/${req} selected) before checking the answer.`, 'warning');
+            return;
+          }
+        } else if (!isQuestionAnswered(q.id)) {
           showToast('Please select an option first before checking the answer.', 'warning');
           return;
         }
@@ -398,13 +408,13 @@
       if (currentIndex > 0) navigateQuestion(currentIndex - 1);
     } else if (key === 'F') {
       toggleFlagCurrentQuestion();
-    } else if (['1', '2', '3', '4', '5'].includes(key)) {
+    } else if (['1', '2', '3', '4', '5', '6', '7'].includes(key)) {
       const optIdx = parseInt(key, 10) - 1;
       const q = activeQuestions[currentIndex];
       if (q && q.options && q.options[optIdx]) {
         selectOption(q.options[optIdx].id);
       }
-    } else if (['A', 'B', 'C', 'D', 'E'].includes(key)) {
+    } else if (['A', 'B', 'C', 'D', 'E', 'F', 'G'].includes(key)) {
       const q = activeQuestions[currentIndex];
       if (q && q.options) {
         const found = q.options.find((o) => o.id === key);
@@ -414,6 +424,9 @@
   }
 
   function getExamTitle(examKey) {
+    if (examKey === 'errors6') return '🚨 Master Error Gauntlet — Exam #6 (26Q Missed)';
+    if (examKey === 'errors5') return '🔥 Master Error Gauntlet — Exam #5 Bluerock (26Q Missed)';
+    if (examKey === 'errors34') return '🚨 Master Error Gauntlet — Exams #3 & #4 (48Q Missed)';
     if (examKey === 'exam1') return 'Exam 1 — Shireen Khan Gauntlet (65Q)';
     if (examKey === 'exam2') return 'Exam 2 — Advanced Architecture & Edge Cases (65Q)';
     if (examKey === 'exam3') return 'Exam 3 — Standard Comprehensive Blueprint (65Q)';
@@ -425,16 +438,25 @@
     const e1 = window.AZ104_EXAM_1 || [];
     const e2 = window.AZ104_EXAM_2 || [];
     const e3 = window.AZ104_EXAM_3 || [];
+    const errs = window.AZ104_EXAM_ERRORS_3_4 || [];
+    const errs5 = window.AZ104_EXAM_ERRORS_5 || [];
+    const errs6 = window.AZ104_EXAM_ERRORS_6 || [];
+    if (examKey === 'errors6') return [...errs6];
+    if (examKey === 'errors5') return [...errs5];
+    if (examKey === 'errors34') return [...errs];
     if (examKey === 'exam1') return [...e1];
     if (examKey === 'exam2') return [...e2];
     if (examKey === 'exam3') return [...e3];
     if (examKey === 'combined') return [...e1, ...e2, ...e3];
-    return [...e1];
+    return [...errs6.length > 0 ? errs6 : (errs5.length > 0 ? errs5 : (errs.length > 0 ? errs : e1))];
   }
 
   function normalizeExamKey(key) {
     if (!key) return null;
     const lower = key.toLowerCase().trim();
+    if (lower === 'errors6' || lower === 'error6' || lower === 'e6' || lower === 'exam6errors') return 'errors6';
+    if (lower === 'errors5' || lower === 'error5' || lower === 'e5' || lower === 'exam5errors') return 'errors5';
+    if (lower === 'errors' || lower === 'errors34' || lower === 'missed' || lower === 'error') return 'errors34';
     if (lower === '1' || lower === 'exam1') return 'exam1';
     if (lower === '2' || lower === 'exam2') return 'exam2';
     if (lower === '3' || lower === 'exam3') return 'exam3';
@@ -443,7 +465,10 @@
   }
 
   function getDefaultExamTimeSeconds(examKey) {
-    // 65 questions -> 100 minutes. 195 questions (combined pool) -> 300 minutes.
+    // 26 questions -> 45 minutes. 48 questions -> 75 minutes. 65 questions -> 100 minutes. 195 questions -> 300 minutes.
+    if (examKey === 'errors6') return 45 * 60;
+    if (examKey === 'errors5') return 45 * 60;
+    if (examKey === 'errors34') return 75 * 60;
     if (examKey === 'combined') return 300 * 60;
     return 100 * 60;
   }
@@ -672,8 +697,7 @@
     // Practice mode explanation / check button
     if (currentMode === 'practice') {
       dom.btnCheckAnswer.style.display = 'inline-flex';
-      const answered = isQuestionAnswered(q.id);
-      if (answered) {
+      if (isPracticeFeedbackReady(q)) {
         renderPracticeExplanation();
       } else {
         dom.explanationCard.style.display = 'none';
@@ -693,27 +717,91 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
   function renderScenarioText(scenarioText) {
     if (!scenarioText) {
       dom.questionScenario.innerHTML = '';
       return;
     }
 
-    // Convert code blocks and markdown-style formatting
-    let formatted = scenarioText
-      .replace(/```json([\s\S]*?)```/g, '<pre><code class="code-block">$1</code></pre>')
-      .replace(/```([\s\S]*?)```/g, '<pre><code class="code-block">$1</code></pre>')
+    // Protect <pre>...</pre> blocks FIRST so their internal newlines are preserved verbatim
+    const htmlBlocks = [];
+    let processed = scenarioText.replace(/<pre[\s\S]*?<\/pre>/gi, (match) => {
+      const token = `__HTML_BLOCK_${htmlBlocks.length}__`;
+      htmlBlocks.push(match);
+      return token;
+    });
+
+    // Protect HTML block tags (<table...>, <div...>) from newline-to-<br> replacement
+    processed = processed.replace(/<(table|div)[\s\S]*?<\/\1>/gi, (match) => {
+      const token = `__HTML_BLOCK_${htmlBlocks.length}__`;
+      htmlBlocks.push(match.replace(/\n\s*/g, ''));
+      return token;
+    });
+
+    // Protect fenced code blocks from inline formatting and newline replacement
+    const codeBlocks = [];
+    processed = processed.replace(/```(?:json)?\s*\n?([\s\S]*?)```/g, (_, code) => {
+      const token = `__CODE_BLOCK_${codeBlocks.length}__`;
+      codeBlocks.push(`<pre><code class="code-block">${escapeHtml(code.trim())}</code></pre>`);
+      return token;
+    });
+
+    // Inline formatting & newlines
+    processed = processed
+      .replace(/^>\s?(.*)$/gm, '<blockquote>$1</blockquote>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code class="code-pill">$1</code>')
       .replace(/\n\n/g, '<br><br>')
       .replace(/\n/g, '<br>');
 
-    dom.questionScenario.innerHTML = formatted;
+    // Restore protected blocks in reverse order so nested tokens (e.g., <pre> inside <div>) expand cleanly
+    codeBlocks.forEach((block, i) => {
+      processed = processed.replace(`__CODE_BLOCK_${i}__`, block);
+    });
+    for (let i = htmlBlocks.length - 1; i >= 0; i--) {
+      processed = processed.replace(`__HTML_BLOCK_${i}__`, htmlBlocks[i]);
+    }
+
+    dom.questionScenario.innerHTML = processed;
+  }
+
+  function getMultiSelectHintText(q, selectedCount) {
+    const req = getRequiredSelectionCount(q);
+    if (currentMode === 'practice') {
+      if (selectedCount < req) {
+        return `☑ Multi-Select: Select ${req} options (${selectedCount}/${req} selected — feedback appears once ${req} are selected)`;
+      }
+      return `☑ Multi-Select: ${selectedCount}/${req} options selected (deselect an option to change your pick)`;
+    }
+    return `☑ Multi-Select: Select ${req} options (${selectedCount}/${req} selected)`;
+  }
+
+  function updateMultiSelectHint(q) {
+    const hint = dom.optionsContainer && dom.optionsContainer.querySelector('.multi-select-hint');
+    if (!hint) return;
+    const count = getSelectedCount(q, userAnswers[q.id]);
+    hint.textContent = getMultiSelectHintText(q, count);
   }
 
   function renderOptions(q) {
     dom.optionsContainer.innerHTML = '';
-    const isMultiple = q.questionType === 'multiple' || Array.isArray(q.correctAnswer);
+    const isMultiple = isMultiSelectQuestion(q);
     const currentVal = userAnswers[q.id];
+
+    if (isMultiple) {
+      const hintDiv = document.createElement('div');
+      hintDiv.className = 'multi-select-hint';
+      hintDiv.style.cssText = 'font-size:0.8rem;font-weight:700;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:0.45rem 0.75rem;margin-bottom:0.35rem;';
+      hintDiv.textContent = getMultiSelectHintText(q, getSelectedCount(q, currentVal));
+      dom.optionsContainer.appendChild(hintDiv);
+    }
 
     q.options.forEach((opt) => {
       const optionDiv = document.createElement('div');
@@ -739,33 +827,39 @@
         </label>
       `;
 
-      // Handle clicking anywhere on the option item
+      // Prevent native <label for="..."> from triggering a second synthetic click on <input>
       optionDiv.addEventListener('click', (e) => {
-        // If clicked on input itself, don't double-toggle
+        e.preventDefault();
         selectOption(opt.id);
       });
 
       dom.optionsContainer.appendChild(optionDiv);
     });
 
-    // If practice mode and already answered, apply highlighting
-    if (currentMode === 'practice' && isQuestionAnswered(q.id)) {
+    // If practice mode and selection requirement is satisfied, apply highlighting
+    if (currentMode === 'practice' && isPracticeFeedbackReady(q)) {
       updateOptionHighlighting();
     }
   }
 
   function selectOption(optionId) {
     const q = activeQuestions[currentIndex];
-    const isMultiple = q.questionType === 'multiple' || Array.isArray(q.correctAnswer);
+    if (!q) return;
+    const isMultiple = isMultiSelectQuestion(q);
 
     if (isMultiple) {
+      const req = getRequiredSelectionCount(q);
       let currentSelection = userAnswers[q.id] || [];
       if (!Array.isArray(currentSelection)) currentSelection = [currentSelection];
 
       if (currentSelection.includes(optionId)) {
         currentSelection = currentSelection.filter((id) => id !== optionId);
       } else {
-        currentSelection.push(optionId);
+        if (currentSelection.length >= req) {
+          showToast(`You can only select ${req} options. Deselect one option first to switch.`, 'warning', 2200);
+          return;
+        }
+        currentSelection = [...currentSelection, optionId];
       }
       currentSelection.sort();
       userAnswers[q.id] = currentSelection;
@@ -793,10 +887,18 @@
       }
     });
 
-    // In practice mode, update highlighting immediately
+    if (isMultiple) {
+      updateMultiSelectHint(q);
+    }
+
+    // In practice mode, show highlighting/explanation ONLY when multi-select required count is met (or single-select picked)
     if (currentMode === 'practice') {
       updateOptionHighlighting();
-      renderPracticeExplanation();
+      if (isPracticeFeedbackReady(q)) {
+        renderPracticeExplanation();
+      } else {
+        dom.explanationCard.style.display = 'none';
+      }
     }
 
     saveSession();
@@ -806,7 +908,7 @@
   function updateOptionHighlighting() {
     const q = activeQuestions[currentIndex];
     const userVal = userAnswers[q.id];
-    const isAnswered = isQuestionAnswered(q.id);
+    const readyForFeedback = isPracticeFeedbackReady(q);
     const optionDivs = dom.optionsContainer.querySelectorAll('.option-item');
 
     optionDivs.forEach((div) => {
@@ -817,7 +919,7 @@
       div.classList.remove('practice-correct', 'practice-incorrect');
       if (badge) badge.style.display = 'none';
 
-      if (currentMode === 'practice' && isAnswered) {
+      if (currentMode === 'practice' && readyForFeedback) {
         const isCorrectChoice = Array.isArray(q.correctAnswer)
           ? q.correctAnswer.includes(optId)
           : q.correctAnswer === optId;
@@ -848,7 +950,7 @@
   function renderPracticeExplanation() {
     const q = activeQuestions[currentIndex];
     const userVal = userAnswers[q.id];
-    if (!userVal) {
+    if (!isPracticeFeedbackReady(q)) {
       dom.explanationCard.style.display = 'none';
       return;
     }
@@ -897,6 +999,31 @@
         <a href="${exp.msLearnUrl || '#'}" target="_blank" class="learn-link">📖 Verify on Microsoft Learn Docs ↗</a>
       </div>
     `;
+  }
+
+  function isMultiSelectQuestion(q) {
+    return Boolean(q && (q.questionType === 'multiple' || Array.isArray(q.correctAnswer)));
+  }
+
+  function getRequiredSelectionCount(q) {
+    if (!q) return 1;
+    if (Array.isArray(q.correctAnswer) && q.correctAnswer.length > 0) return q.correctAnswer.length;
+    return 1;
+  }
+
+  function getSelectedCount(q, val) {
+    if (!val) return 0;
+    if (Array.isArray(val)) return val.length;
+    return 1;
+  }
+
+  function isPracticeFeedbackReady(q) {
+    if (!q) return false;
+    const val = userAnswers[q.id];
+    if (isMultiSelectQuestion(q)) {
+      return Array.isArray(val) && val.length >= getRequiredSelectionCount(q);
+    }
+    return isQuestionAnswered(q.id);
   }
 
   function evaluateQuestionAnswer(q, answer) {
@@ -1368,7 +1495,12 @@
     const attempt = history[attemptIndex];
     if (!attempt) return;
 
-    const allPool = getQuestionPool('combined');
+    const allPool = [
+      ...getQuestionPool('combined'),
+      ...getQuestionPool('errors34'),
+      ...getQuestionPool('errors5'),
+      ...getQuestionPool('errors6')
+    ];
     const qMap = new Map();
     allPool.forEach((q) => qMap.set(q.id, q));
 

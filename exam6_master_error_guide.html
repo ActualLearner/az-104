@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZ-104 Exam #6 Master Error Guide (26 Missed + Verified Limits)</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 1.5rem; line-height: 1.55; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .hero { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; padding: 1.75rem; border-radius: 12px; margin-bottom: 1.25rem; }
+    .nav-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .btn { display: inline-block; padding: 0.55rem 0.95rem; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-light { background: #fff; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    code { background: #f1f5f9; padding: 0.1rem 0.32rem; border-radius: 4px; font-size: 0.82em; }
+    table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+    th, td { padding: 0.45rem 0.6rem; border: 1px solid #e2e8f0; text-align: left; font-size: 0.8rem; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div style="font-size:0.8rem;color:#93c5fd;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Practice Test #6 &bull; 56/82 (68.3%)</div>
+      <h1 style="margin:0.35rem 0 0.5rem;font-size:1.65rem;">AZ-104 Exam #6 Master Error Guide &amp; Verified Notes</h1>
+      <p style="margin:0;color:#cbd5e1;font-size:0.9rem;">All 26 incorrect questions with reconstructed exhibits, fixed Udemy links &amp; domain tags, 2026 Azure updates, and Shireen explanations.</p>
+      <div class="nav-row">
+        <a class="btn btn-red" href="exam_simulator.html?exam=errors6&mode=practice">🎯 Launch Practice Exam #6 Errors (26Q Interactive)</a>
+        <a class="btn btn-light" href="index.html">🏠 Back to Study Hub</a>
+      </div>
+    </header>
+
+    <h2 style="margin:1.5rem 0 0.75rem;">📚 Exam #6 Deep-Dive Master Reference Modules</h2>
+    <section class="card"><h3 style="margin-top:0;font-size:1.05rem;">1. Backup Security: Resource Guard (MUA) &amp; Unmanaged Disk Firewall</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;">
+  <strong style="color:#1e40af;font-size:0.92rem;">📌 Verified Deep-Dive: Backup Vault Security — Resource Guard (MUA) &amp; Storage Firewalls</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#1e3a8a;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>Multi-User Authorization (MUA) (Q1):</strong> Before enabling MUA on a Recovery Services vault (or Backup vault), you MUST create a separate Azure <strong>Resource Guard</strong> resource (ideally owned by a separate security admin in another subscription or tenant). Vault admins must NOT have contributor/owner permissions on the Resource Guard — critical operations (disabling soft delete, stopping backup &amp; deleting data, lowering retention) require JIT approval (e.g., via Entra PIM) on that Resource Guard.</li>
+    <li><strong>Backup of Unmanaged Disks + Storage Firewall (Q32):</strong> When VMs still use <strong>unmanaged disks</strong> (page blobs inside your storage account) and you turn ON the storage account firewall ("Selected virtual networks and IP addresses"), Azure Backup is blocked from reading/writing blobs <strong>unless</strong> you check <strong>"Allow Azure services on the trusted services list to access this storage account"</strong>! <em>(Managed disks don't hit your storage account firewall.)</em></li>
+  </ul>
+</div>
+</section><section class="card"><h3 style="margin-top:0;font-size:1.05rem;">2. Networking Edge Cases: Firewall Public IPs, Standard LB IPv6, Health Probes &amp; Bastion</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;">
+  <strong style="color:#991b1b;font-size:0.92rem;">📌 Verified Deep-Dive: Public IP SKUs/Tiers, Azure Firewall, Standard LB Probes &amp; Bastion</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#7f1d1d;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>Azure Firewall Public IP Rules (Q2):</strong> Requires <strong>Standard SKU + Static + Regional tier + IPv4</strong>. Why others fail: <em>Basic SKU</em> is unsupported (and Basic Public IPs retired Sept 30, 2025!); <em>Global tier</em> is strictly for cross-region Azure Load Balancers; classic <em>IPv6</em> is unsupported for standard AZ-104 single-IP firewall questions (2026 note: IPv6 preview exists in dual-stack mode only, never IPv6-only).</li>
+    <li><strong>Standard Load Balancer Public IP (Q71):</strong> Public Standard LB requires <strong>Standard SKU + Static</strong> assignment — and supports <strong>BOTH IPv4 and IPv6</strong>! Basic SKU (Static or Dynamic) cannot bind to a Standard LB.</li>
+    <li><strong>Load Balancer Health Probe Killed by NSG (Q67):</strong> Every NSG includes default rule Priority <code>65001 AllowAzureLoadBalancerInBound</code> allowing health probes from Azure's platform IP <code>168.63.129.16</code> (<code>AzureLoadBalancer</code> service tag). A custom Deny rule with priority <strong>&lt; 65001</strong> (like Priority <code>200 Block_All_Other_443</code>) blocks the probe first, marking the VM <strong>Unhealthy</strong> so NO client traffic reaches it — even if Priority <code>100</code> explicitly allowed the client's IP!</li>
+    <li><strong>Azure Bastion Scaling &amp; Portal SSH (Q43 &amp; Q53):</strong>
+      <ul>
+        <li><strong>Basic SKU:</strong> Fixed at <strong>2 instances</strong> (no host scaling!), supports <strong>browser portal RDP &amp; SSH</strong> across directly peered VNets (Q53 = True), does NOT support native clients (<code>mstsc.exe</code> / <code>az network bastion ssh</code>).</li>
+        <li><strong>Standard SKU:</strong> Unlocks host scaling (<strong>2 to 50 instances</strong>; each instance handles ~<strong>40 concurrent SSH</strong> or ~<strong>20 RDP</strong> sessions → 100 SSH needs ≥3 instances, and scaling requires <code>AzureBastionSubnet</code> ≥ <code>/26</code>!).</li>
+      </ul>
+    </li>
+  </ul>
+</div>
+</section><section class="card"><h3 style="margin-top:0;font-size:1.05rem;">3. Identity, RBAC Plane Separation, Co-Admin Scope &amp; ARM Location Expression</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#fefce8;border:1px solid #fde047;border-radius:6px;">
+  <strong style="color:#854d0e;font-size:0.92rem;">📌 Verified Deep-Dive: RBAC Plane Separation, Co-Admin Scope, Entra Permissions &amp; ARM Inheritance</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#713f12;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>Co-Administrator Scope (Q3):</strong> Classic subscription role — can ONLY be assigned at the <strong>Subscription scope</strong> (never MG, RG, or VM). Grants Owner-like resource permissions without RBAC role-assignment power (Note: Microsoft retired Classic Administrators in favor of RBAC <code>Owner</code>).</li>
+    <li><strong>Management Plane vs Data Plane RBAC (Q8, Q38, Q51, Q56):</strong>
+      <ul>
+        <li><code>Reader</code> / <code>Storage Account Contributor</code> / <code>Global Administrator</code> = <strong>ZERO data-plane read/write access</strong> to blobs or file shares!</li>
+        <li>To read/upload blobs → need data-plane role (<code>Storage Blob Data Reader/Contributor</code>) assigned in IAM (does NOT grant Azure Files access!).</li>
+        <li>To grant a cloud Entra user access to an Azure File share (<code>share1</code>) → go directly to <code>share1</code> → <strong>Access control (IAM)</strong> and assign <code>Storage File Data SMB Share Contributor</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Microsoft Entra Default User Role Permissions (Q39):</strong>
+      <ul>
+        <li>Stop standard users creating App Registrations / Service Principals → <strong>Users can register applications = No</strong>.</li>
+        <li>Block UI management while keeping PowerShell / CLI / Microsoft Graph access → <strong>Restrict access to Microsoft Entra admin center = Yes</strong>.</li>
+      </ul>
+    </li>
+    <li><strong>ARM Location Expression Rule (Q46):</strong> <code>[resourceGroup().location]</code> ALWAYS pulls the resource group's region (e.g., <code>centralus</code>), completely ignoring any unused template parameter like <code>"defaultValue": "westus"</code>!</li>
+  </ul>
+</div>
+</section><section class="card"><h3 style="margin-top:0;font-size:1.05rem;">4. Storage Routing Preference, Post-Creation Encryption &amp; Disabled Key Access vs SAS</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#ecfeff;border:1px solid #a5f3fc;border-radius:6px;">
+  <strong style="color:#155e75;font-size:0.92rem;">📌 Verified Deep-Dive: Storage Post-Creation Settings, Routing Preference &amp; SAS When Key Access Disabled</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#164e63;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>Network Routing Preference (Q9):</strong> Default = <strong>Microsoft network routing</strong> (enters/stays on Microsoft backbone closest to user for lowest latency, higher egress cost). Switching to <strong>Internet routing</strong> routes via public transit ISP near the storage account to <strong>minimize egress cost</strong> (changeable anytime post-creation).</li>
+    <li><strong>Post-Creation Storage Encryption Rules (Q10):</strong>
+      <ul>
+        <li><strong>Encryption type (MMK ↔ CMK):</strong> CAN be modified anytime after creation!</li>
+        <li><strong>Infrastructure encryption (double encryption):</strong> Creation-time ONLY — cannot be enabled/disabled later!</li>
+        <li><strong>Account kind / Premium account type &amp; legacy CMK support scope flags:</strong> Fixed at creation.</li>
+      </ul>
+    </li>
+    <li><strong>Disable Storage Account Key Access (`Allow storage account key access = Disabled`) (Q41 &amp; Q42):</strong> Immediately invalidates <strong>Shared Keys, Connection Strings, Service SAS, AND Account SAS</strong> (because Service/Account SAS are HMAC-signed with the account key!). Only <strong>Entra ID RBAC</strong> and <strong>User Delegation SAS</strong> (signed with Entra ID delegation key) still work!</li>
+  </ul>
+</div>
+</section><section class="card"><h3 style="margin-top:0;font-size:1.05rem;">5. App Service VNet/ASE, Autoscale Sliding Cooldown, Container Apps Subnet &amp; ACR Admin</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;">
+  <strong style="color:#166534;font-size:0.92rem;">📌 Verified Deep-Dive: App Service VNet/ASE, Autoscale Cooldown, Container Apps Subnet &amp; ACR Admin</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#14532d;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>App Service VNet Integration vs App Service Environment (ASE) (Q20 &amp; Q22):</strong>
+      <ul>
+        <li><strong>Regional VNet Integration</strong> (Multitenant Basic/Standard/Premium) = <strong>OUTBOUND-only</strong> into host VNet and <strong>directly peered VNets</strong> (`WebApp1` → `VM2` ✅; integration subnet inbound NSG does NOT control inbound app requests).</li>
+        <li><strong>App Service Environment (ASE v3, Isolated)</strong> deploys directly inside your VNet subnet (`Subnet3`) so BOTH inbound &amp; outbound traffic flow natively in VNet and across peered VNets (`WebApp2` → `VM1` ✅).</li>
+      </ul>
+    </li>
+    <li><strong>Autoscale Duration + Cooldown Math (Q44):</strong> Sliding window holds 80% &gt; 70% threshold continuously. Starts at <code>2</code> → scales +1 at <strong>15 min</strong> (now <code>3</code>) → 5-min cooldown → immediately eligible at <strong>20 min</strong> because sliding lookback is still &gt;70% (now <code>4</code>) → 5-min cooldown → scales +1 at <strong>25 min</strong> (hits max cap <strong><code>5</code></strong>) → stays at <code>5</code> at 30 min!</li>
+    <li><strong>Azure Container Apps Subnet Sizing (Q65 &amp; Q66):</strong> Exam tests the classic <strong>Consumption-only environment minimum subnet = <code>/23</code> (512 IPs)</strong> — eliminating VNet1 (<code>/23</code> total minus <code>/24</code> Subnet1 = only <code>/24</code> left) and VNet2 (<code>/16</code> total minus two <code>/17</code>s = 0 left), leaving <strong>VNet3</strong> (<code>/16</code> with only one <code>/24</code> used). *(2026 Azure Update: modern <strong>Workload Profiles</strong> environments reduce minimum subnet size to <code>/27</code> [32 IPs], or <code>/25</code> Flexible!)*</li>
+    <li><strong>Azure Container Registry (ACR) Admin User (Q55):</strong> Enabling Admin User sets the login username to the <strong>exact registry name itself</strong> (e.g., <code>ShireenReg1</code>), never <code>root</code>/<code>admin</code>/<code>administrator</code>!</li>
+  </ul>
+</div>
+</section><section class="card"><h3 style="margin-top:0;font-size:1.05rem;">6. Monitoring: Activity Log Admin Scope &amp; Log Analytics Workspace Alert Target</h3>
+<div style="margin:0.85rem 0;padding:0.9rem;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:6px;">
+  <strong style="color:#5b21b6;font-size:0.92rem;">📌 Verified Deep-Dive: Activity Log Administrative Alerts &amp; Windows Event Log Alert Targets</strong>
+  <ul style="margin-left:1.25rem;font-size:0.81rem;color:#4c1d95;line-height:1.45;margin-top:0.35rem;">
+    <li><strong>Activity Log Alert Scope &amp; Administrative Events (Q27):</strong> Any ARM control-plane <strong>Create / Update / Delete</strong> operation is logged under the Activity Log <strong>Administrative</strong> category (typically ~3–20 min ingestion). Creating a new managed disk and attaching it to <code>VM1</code> generates create/update events inside <code>RG1</code> AND update on <code>VM1</code> — firing <strong>both</strong> the RG-scoped rule (`Alert1`) and the VM-scoped rule (`Alert2`)!</li>
+    <li><strong>Alert Target for VM Windows System Event Logs (Q82):</strong> Direct VM alerts only inspect platform <strong>Metrics</strong> (CPU, Disk IOPS, Network). Windows Event Logs collected by AMA/MMA live inside the <strong>Azure Log Analytics Workspace</strong> (`Event` table), so the alert rule's <strong>target resource MUST be the Log Analytics workspace</strong> (running a KQL Log Search alert).</li>
+  </ul>
+</div>
+</section>
+
+    <h2 style="margin:1.75rem 0 0.75rem;">🧩 All 26 Missed Questions — Full Exhibit &amp; Shireen Dissection</h2>
+    
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q01] Multi-User Authorization (MUA) Prerequisite Resource — Resource Guard</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 1: Manage Azure identities and governance</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that includes a Recovery Services vault named Vault1.
+
+You plan to configure multi-user authorization (MAU) for Vault1.
+
+Which Azure resource must be created before you can enable MAU?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>C</code> a resource guard
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Picking Managed Identity or Administrative Unit instead of the dedicated Resource Guard authorization proxy.<br>
+            <strong>💡 Rule:</strong> Backup Vault / RSV Multi-User Authorization (MUA) ALWAYS requires a Resource Guard first.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              a resource guard is correct because enabling Multi-User Authorization (MAU) in a Recovery Services vault requires creating a resource guard. A resource guard protects critical operations (such as disabling soft delete or stopping backup) by requiring additional authorization from designated approvers. The resource guard enforces MAU by ensuring operations cannot proceed without explicit approval from specified users or groups.<br><br><br><br><br><br>an Azure administrative unit is incorrect because administrative units are used for grouping Microsoft Entra ID resources and delegating administrative tasks, not for securing critical Recovery Services vault operations.<br><br>an Azure managed identity is incorrect because managed identities are used to securely authenticate services with Azure resources, not for enabling or managing MAU in a Recovery Services vault.<br><br>a custom Azure role is incorrect because, while custom roles may provide granular permissions, they are not required to enable MAU. The primary requirement for MAU is the creation of a resource guard.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/backup/backup-azure-sec-mua-configure" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q02] Azure Firewall Public IP Eligibility (Standard, IPv4, Regional, Static)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that includes the following public IP address resources:
+
+IP1 – IPv4, Standard SKU, Regional tier, Static assignment
+
+IP2 – IPv4, Standard SKU, Global tier, Static assignment
+
+IP3 – IPv4, Basic SKU, Regional tier, Dynamic assignment
+
+IP4 – IPv4, Basic SKU, Regional tier, Static assignment
+
+IP5 – IPv6, Standard SKU, Regional tier, Static assignment
+
+You plan to deploy an Azure Firewall Premium instance named FW1.
+
+Which of these public IP addresses are eligible to be associated with FW1?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> IP1 only
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Including Global-tier Standard IPv4 (for Cross-Region LB only) or IPv6 public IPs for Azure Firewall.<br>
+            <strong>💡 Rule:</strong> Azure Firewall Public IP = IPv4 + Standard SKU + Regional Tier + Static.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              IP1 is correct because it is an IPv4, Standard SKU, Regional tier, Static public IP address. Azure Firewall supports Standard SKU public IP addresses, and Azure Firewall requires a static IPv4 public IP configuration.<br><br>IP2 is incorrect because, although it is an IPv4 Standard SKU address with Static assignment, it uses the Global tier. Global-tier public IP addresses are intended for the frontends of cross-region Azure Load Balancers. Azure Firewall is a regional resource and its public IP must therefore use the Regional tier.<br><br>IP3 is incorrect because it uses the Basic SKU and Dynamic assignment. Azure Firewall supports Standard SKU public IP addresses; Basic SKU public IP addresses aren&#x27;t supported. Additionally, Azure Firewall uses static rather than dynamic public IPv4 addresses.<br><br>IP4 is incorrect because, although it is an IPv4 Regional address with Static assignment, it uses the Basic SKU. Azure Firewall does not support Basic SKU public IP addresses.<br><br>IP5 is incorrect because it is an IPv6 public IP address. Azure Firewall currently does not support IPv6; it operates using IPv4, even when deployed in a dual-stack virtual network.<br><br>Therefore, among the listed public IP addresses, only IP1 satisfies all the requirements for association with FW1: IPv4, Standard SKU, Regional tier, and Static assignment.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/configure-public-ip-firewall" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q03] Classic Co-Administrator Role Assignment Scope (Subscription Only)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 1: Manage Azure identities and governance</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription named Sub1 that contains the following resources:
+
+MG1: Management group
+
+RG1: Resource group
+
+VM1: Virtual machine
+
+You create a user account named Admin1.
+
+To which of these resources can you assign Admin1 as a co-administrator?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> Sub1
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking Co-administrator behaves like modern Azure RBAC Owner and can be scoped to Management Groups or Resource Groups.<br>
+            <strong>💡 Rule:</strong> Co-administrator -&gt; Subscription ONLY (never MG/RG/VM).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Sub1 is correct because the Co-administrator role can only be assigned at the subscription level. This role grants the same access as the built-in Owner role but does not allow modifying role assignments within the subscription.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q08] Assigning Storage File Data SMB Share Contributor to a Cloud Entra User</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that includes the following resources:
+
+share1: An Azure file share hosted in storage1
+
+storage1: An Azure Storage account
+
+User1: A Microsoft Entra user
+
+You need to assign User1 the Storage File Data SMB Share Contributor role for share1.
+
+What action should you perform first?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> Configure Access control (IAM) for share1.
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Picking &quot;Enable identity-based data access&quot; (needed only for AD DS / Entra Kerberos / Entra DS SMB mounting) instead of IAM role assignment first.<br>
+            <strong>💡 Rule:</strong> Assigning Azure RBAC roles on a specific share -&gt; Access control (IAM) on share1 first.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Configure Access control (IAM) for share1 is correct as you can add access for a user from Access control for any type of resource in Azure. For share specific role also you need to go to IAM of the share and then add the respective Azure AD user.<br><br>Enable identity-based data access for the file shares in storage1 is incorrect because this is needed when you want a hybrid user to access the share. In that case, you enable access to Active Directory, Azure AD DS and Azure AD Kerberos. But in our case, the user is an Azure AD entity so a RBAC role assignment would be the way to go.<br><br><br><br>Update the security configuration for the file shares in storage1 is incorrect because security profile of a share has nothing to do with how a user authorizes itself against the share. It has other security features which you can configure for each of your shares.<br><br><br><br><br>Set the default authorization method to Microsoft Entra ID in the Azure portal for storage1 is incorrect because this option is not enough to allow user to be able to act as contributor for the share in your storage account.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/storage/files/storage-files-active-directory-overview" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q09] Minimizing Storage Egress Networking Costs via Routing Preference</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription with offices located in the East US and West US Azure regions.
+
+You plan to create a storage account with the configuration shown below:
+<table><thead><tr><th>Storage Account Setting (<code>adatum22</code>)</th><th>Configured Value (Exhibit Summary)</th></tr></thead><tbody><tr><td><strong>Performance / Kind</strong></td><td>Standard / StorageV2</td></tr><tr><td><strong>Network connectivity</strong></td><td>Public endpoint (all networks)</td></tr><tr><td><strong>Default routing tier</strong></td><td><strong>Microsoft network routing</strong></td></tr><tr><td><strong>Encryption type</strong></td><td>Microsoft-managed keys (MMK)</td></tr><tr><td><strong>Enable infrastructure encryption</strong></td><td>Disabled (configured at creation)</td></tr></tbody></table> The configuration specifies the subscription, resource group, region, performance tier, redundancy option, networking settings, data protection options, and encryption settings for the storage account.
+
+
+
+The networking configuration shows that the storage account is accessible through a public endpoint and uses Microsoft network routing. Other settings, such as replication type and file share options, are also defined.
+
+
+
+Based on the information presented in the graphic, select the answer choice that completes the following statement correctly.
+
+“To minimize the network costs of accessing adatum22, modify the ____________________ setting.”</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> Default routing tier
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Changing Performance (Standard vs Premium storage IOPS) thinking it lowers WAN networking/egress charges.<br>
+            <strong>💡 Rule:</strong> Lower storage egress network cost -&gt; change Default routing tier from Microsoft network to Internet routing.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Default routing tier is correct because by default the routing method is set to be through Microsoft global network . But this configuration sometimes increases the network costs if the data you are trying to access is in another region, and in order to reach your system it has to traverse through Microsoft global network to a great extent. In order to minimize this, you can change to Internet routing where it is passed on to the transit ISP at the earliest opportunity.<br><br>Endpoint type is incorrect as changing the endpoint type will not have any effect on the network costs of the traffic coming in or going out from the storage account.<br><br>Location is incorrect because we do not know as of now where the user, who is trying to access the file share is located. So changing the location will not help.<br><br><br><br>Network connectivity is incorrect because this defines how you connect to different services in the storage account. If you select Public endpoints then you can access them over the internet otherwise your requests should be coming in from inside the VNet provided VNet integration is already enabled.<br><br><br><br>Performance is incorrect because this chooses the tier in which your storage account runs. It basically defines the resources available to the services to handle your data and requests. Changing this may have effect on billing cost but it would not affect the networking cost.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/storage/common/network-routing-preference" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q10] Storage Account Settings Modifiable After Creation (Encryption Type)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription with offices located in the East US and West US Azure regions.
+
+You plan to create a storage account with the configuration shown below:
+<table><thead><tr><th>Storage Account Setting (<code>adatum22</code>)</th><th>Configured Value (Exhibit Summary)</th></tr></thead><tbody><tr><td><strong>Performance / Kind</strong></td><td>Standard / StorageV2</td></tr><tr><td><strong>Network connectivity</strong></td><td>Public endpoint (all networks)</td></tr><tr><td><strong>Default routing tier</strong></td><td><strong>Microsoft network routing</strong></td></tr><tr><td><strong>Encryption type</strong></td><td>Microsoft-managed keys (MMK)</td></tr><tr><td><strong>Enable infrastructure encryption</strong></td><td>Disabled (configured at creation)</td></tr></tbody></table> The configuration specifies the subscription, resource group, region, performance tier, redundancy option, networking settings, data protection options, and encryption settings for the storage account.
+
+
+
+The networking configuration shows that the storage account is accessible through a public endpoint and uses Microsoft network routing. Other settings, such as replication type and file share options, are also defined.
+
+
+
+Based on the information presented in the graphic, select the answer choice that completes the following statement correctly.
+
+“After adatum22 is created, you can modify the ___________________________ setting.”</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>C</code> Encryption type
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Assuming Infrastructure Encryption (2x encryption) can be toggled on after provisioning.<br>
+            <strong>💡 Rule:</strong> Infrastructure encryption = creation-only! Encryption type (MMK &lt;-&gt; CMK) = changeable post-creation.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Encryption Type is correct as we can change this setting even after creation of the storage account. It can be changed to customer-managed keys from Microsoft managed keys or vice-versa.<br><br>Enable infrastructure encryption is incorrect because we can only configure this option during the creation of the storage account.<br><br>Enable support for customer-managed keys is incorrect because this setting is final once configured during the creation. It cannot be changed later.<br><br>Premium account type is incorrect because we can only decide what type of account service we need during its creation. It cannot be extended later to include other services which were excluded before.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-service-encryption" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q20] Multitenant App Service Regional VNet Integration Outbound Across Peering</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription includes the following virtual network configuration:
+
+VNet1 contains Subnet1, which is associated with NSG1, and is peered with VNet2.
+
+VNet2 contains Subnet2, which is associated with NSG2, and is peered with VNet1.
+
+The subscription also includes the following virtual machines:
+
+VM1 is connected to Subnet1.
+
+VM2 is connected to Subnet2.
+
+In addition, the subscription contains the following Azure App Service web apps:
+
+WebApp1 uses the Premium pricing tier and has virtual network integration with VNet1.
+
+WebApp2 uses the Isolated pricing tier and is hosted in an App Service Environment deployed to a dedicated subnet named Subnet3 in VNet2.
+
+
+
+True or False:
+
+"WebApp1 can communicate with VM2."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> True
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking VNet Integration cannot reach VMs inside a peered VNet (VNet2).<br>
+            <strong>💡 Rule:</strong> App Service VNet Integration allows outbound calls to its host VNet AND same-region peered VNets.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              True is correct because WebApp1 uses the Premium pricing tier and has virtual network integration enabled with VNet1. This integration allows WebApp1 to initiate outbound connections to resources within VNet1 and virtual networks peered with it.<br><br>Since VNet1 is peered with VNet2, WebApp1 can communicate with VM2, which is connected to Subnet2 in VNet2. Azure virtual network peering enables private communication between resources across the connected virtual networks.<br><br>The communication is supported provided that the applicable network security group rules and routing configurations permit the traffic. In particular, NSG2, which is associated with Subnet2, can control inbound traffic reaching VM2.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-vnet-integration-enable" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q22] App Service Environment (ASE / Isolated Tier) Communication Across Peered VNet</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription includes the following virtual network configuration:
+
+VNet1 contains Subnet1, which is associated with NSG1, and is peered with VNet2.
+
+VNet2 contains Subnet2, which is associated with NSG2, and is peered with VNet1.
+
+The subscription also includes the following virtual machines:
+
+VM1 is connected to Subnet1.
+
+VM2 is connected to Subnet2.
+
+In addition, the subscription contains the following Azure App Service web apps:
+
+WebApp1 uses the Premium pricing tier and has virtual network integration with VNet1.
+
+WebApp2 uses the Isolated pricing tier and is hosted in an App Service Environment deployed to a dedicated subnet named Subnet3 in VNet2.
+
+
+
+True or False:
+
+"WebApp2 can communicate with VM1."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> True
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking an ASE in VNet2 Subnet3 is isolated from peered VNet1 resources.<br>
+            <strong>💡 Rule:</strong> ASE lives inside the VNet natively -&gt; communicates across VNet peering in both directions (subject to NSGs).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              True is correct because WebApp2 uses the Isolated pricing tier and is hosted in an App Service Environment deployed to Subnet3 in VNet2.<br><br>An App Service Environment provides direct integration with the virtual network in which it is deployed. This allows applications hosted in the environment to initiate connections to resources within the same virtual network and other networks connected through virtual network peering.<br><br>Since VNet2 is peered with VNet1, WebApp2 can communicate with VM1, which is connected to Subnet1 in VNet1. The traffic can travel privately between the two virtual networks through the peering connection.<br><br>This communication is supported provided that the applicable network security group rules, routing configurations, and other network controls allow the traffic. NSG1, which is associated with Subnet1, can control inbound traffic reaching VM1.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-vnet-integration-enable" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q27] Activity Log Administrative Alerts — RG Scope + VM Scope Triggered Together</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 5: Monitor and maintain Azure resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription is associated with a Microsoft Entra tenant that includes two users named User1 and User2.
+
+The subscription contains the following Azure resources:
+
+RG1: A resource group
+
+VM1: A virtual machine that is created in RG1
+
+The subscription also has the following alert rules configured:
+
+Alert1: Scoped to RG1 and triggered by all administrative operations
+
+Alert2: Scoped to VM1 and triggered by all administrative operations
+
+The users perform these actions:
+
+User1 creates a new virtual disk and attaches the disk to VM1.
+
+User2 creates a new resource tag and assigns the tag to both RG1 and VM1.
+
+Which alert rule is triggered by User1?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> Alert1 and Alert2 are triggered
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking attaching a virtual disk only triggers the VM alert (Alert2) or neither.<br>
+            <strong>💡 Rule:</strong> ARM Create/Update/Delete inside an RG fires alerts scoped to the Resource Group AND alerts scoped to the specific resource.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Alert1 and Alert2 are triggered is correct because these operations are administrative actions. Basically any create/update/delete operation is logged as an admin action in the Activity log which will then trigger these alerts. And the activity by User1 has create operation in RG1 and update operation in VM1.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/activity-log-schema#administrative-category" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q32] Azure Backup of Unmanaged VM Disks Behind Storage Account Firewall</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have multiple Azure virtual machines deployed in a virtual network named VNet1.
+
+You configure an Azure Storage account as shown below:
+<table><thead><tr><th>Storage Account Firewall Exhibit</th><th>Configured Value</th></tr></thead><tbody><tr><td><strong>Public network access</strong></td><td>Enabled from selected virtual networks and IP addresses</td></tr><tr><td><strong>Virtual networks</strong></td><td><code>VNet1</code> (<code>10.2.0.0/16</code>) &rarr; Subnet <code>Prod</code> (<code>10.2.0.0/24</code>, Service Endpoint Enabled)</td></tr><tr><td><strong>Firewall IP ranges</strong></td><td>None</td></tr><tr><td><strong>Exceptions (Trusted Microsoft Services)</strong></td><td><strong>Unchecked / Disabled</strong></td></tr><tr><td><strong>Network routing preference</strong></td><td>Microsoft network routing (No private endpoints)</td></tr></tbody></table> The networking settings restrict public network access to selected virtual networks and subnets, and VNet1 is explicitly added with a service endpoint enabled on a specific subnet. No additional IP address ranges are configured in the firewall section. The network routing preference is set to use Microsoft network routing, and no private endpoints are configured.
+
+
+
+Based on the configuration shown, select the option that correctly completes the following statement:
+
+"Azure Backup will be able to back up the unmanaged disks of the virtual machines in the storage account ________________________________."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>C</code> never
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Assuming Azure Backup automatically works during scheduled backups or VNet endpoint rules allow Microsoft.RecoveryServices by default.<br>
+            <strong>💡 Rule:</strong> Storage Firewall Enabled + Unmanaged Disk Backup fails (&quot;never&quot;) unless Trusted Azure Services bypass is checked!
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Never is the correct answer because if you enable Virtual network in the firewall setting, you need to select the option at the bottom - Allow Azure services on the trusted services list to access this storage account and enable it. Otherwise the access will be limited to the resources in the VNet only.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q38] Global Administrator Role vs Azure Files Data-Plane Access</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription contains an Azure Storage account named storageaccount1.
+
+You export storageaccount1 as an Azure Resource Manager (ARM) template. The exported template defines the storage account type, location, SKU, encryption settings, access tier, and network access configuration. The network rules allow access by default and include a bypass for Azure services, with no virtual network rules or IP address restrictions specified.
+
+{
+  "type": "Microsoft.Storage/storageAccount",
+  "apiVersion": "2019-06-01",
+  "name": "storageaccount1",
+  "location": "eastus",
+  "sku": {
+    "name": "Standard_LRS",
+    "tier": "Standard"
+  },
+  "kind": "StorageV2",
+  "properties": {
+    "networkAcls": {
+      "bypass": "AzureServices",
+      "virtualNetworkRules": [],
+      "ipRules": [],
+      "defaultAction": "Allow"
+    },
+    "supportsHttpsTrafficOnly": true,
+    "encryption": {
+      "services": {
+        "file": {
+          "keyType": "Account",
+          "enabled": true
+        },
+        "blob": {
+          "keyType": "Account",
+          "enabled": true
+        }
+      }
+    },
+    "keySource": "Microsoft.Storage"
+  },
+  "accessTier": "Hot"
+}
+
+
+True or False:
+
+"Global administrators can access a file share hosted in storageaccount1 by using their Microsoft Entra credentials."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> False
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Assuming Microsoft Entra ID Global Administrator automatically grants data-plane permissions to all Azure File shares.<br>
+            <strong>💡 Rule:</strong> Global Admin != Azure Storage data access! Explicit data-plane RBAC roles are always required.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              False is correct because we do not know if the user has been added to the storage account IAM for data access. Simply having the role of Global Admin does not allow the user access to file share data.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q39] Entra ID Default User Role Permissions — Block App Registration &amp; Admin Portal UI</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 1: Manage Azure identities and governance</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You manage a Microsoft Entra tenant.
+
+You need to modify the Default user role permissions to meet the following requirements:
+
+Standard users must not be able to create new service principals.
+
+Standard users must be limited to using PowerShell or Microsoft Graph when managing their own Azure resources.
+
+The current Default user role permissions settings are configured as follows:
+
+User permissions
+
+Setting 1: Users can register applications: Yes
+
+Setting 2: Restrict non-admin users from creating tenants: No
+
+Setting 3: Users can create security groups: Yes
+
+Guest user access
+
+Setting 4:Guest user access restrictions: Guest users have limited access to properties and memberships of directory objects
+
+Administration center
+
+Setting 5: Restrict access to Microsoft Entra admin center: No
+
+Session settings
+
+Setting 6: Show keep user signed in: Yes
+
+Based on the requirements and the current configuration, which two settings should you modify?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> 1 | <code>E</code> 5
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Picking Setting 3 (Users can create security groups) instead of Setting 1 (App registration creates service principals).<br>
+            <strong>💡 Rule:</strong> Service Principal creation = &quot;Users can register applications&quot;; UI block keeping PS/Graph = &quot;Restrict access to Microsoft Entra admin center&quot;.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              1 is correct because this setting enables the users to register an application in Microsoft Entra from which a service principal can be created. So in order to prevent this, this setting needs to be turned off.<br><br>5 is correct because this setting, if turned on, will not allow non-admin users to access Microsoft Entra admin portal, and hence not allow them to manage their resources from it. So the only way those users can manage their resources are via Powershell, CLI or Microsoft graph API (for Microsoft Entra objects).
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/users-default-permissions" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q41] Service SAS Invalidation When Storage Account Key Access Is Disabled</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription contains a storage account named contoso2024. The storage account includes the following resources:
+
+cont1: Blob container
+
+share1: File share
+
+The contoso2024 storage account is configured with the settings shown below:
+<table><thead><tr><th><code>contoso2024</code> Account Setting</th><th>Configured Value</th></tr></thead><tbody><tr><td><strong>Account kind / Performance</strong></td><td>StorageV2 / Standard</td></tr><tr><td><strong>Secure transfer required</strong></td><td>Enabled</td></tr><tr><td><strong>Allow storage account key access</strong></td><td><strong>Disabled</strong></td></tr><tr><td><strong>Minimum TLS version</strong></td><td>Version 1.2</td></tr></tbody></table> The configuration defines the account kind, performance tier, security and access options, minimum TLS version, copy scope, and the default blob access tier.
+
+
+
+You also have a Microsoft Entra tenant with the following users, each assigned a Shared Access Signature (SAS) token for contoso2024:
+<table><thead><tr><th>User</th><th>SAS Type</th><th>Target Resource</th></tr></thead><tbody><tr><td><strong>User1</strong></td><td>User Delegation SAS (Entra-signed)</td><td><code>cont1</code> (Blob container)</td></tr><tr><td><strong>User2</strong></td><td>Service SAS (Account-key signed)</td><td><code>cont1</code> (Blob container)</td></tr><tr><td><strong>User3</strong></td><td>Account SAS (Account-key signed)</td><td><code>share1</code> (Azure File share)</td></tr></tbody></table>
+
+
+
+
+
+True or False:
+
+"User2 can access content in cont1."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> False
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking a Service SAS with full permissions still works when Allow storage account key access is Disabled.<br>
+            <strong>💡 Rule:</strong> Storage Key Access = Disabled breaks Service SAS &amp; Account SAS! Only User Delegation SAS (Entra ID) still works.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              False is correct. User2 cannot access content in cont1 because the storage account contoso2024 has &quot;Allow storage account key access&quot; set to Disabled. This setting prevents any requests that rely on shared key authorization, including those using Service SAS tokens.<br><br>Although User2 has a Service SAS token with maximum available permissions, Service SAS tokens are signed using the storage account key. When shared key access is disabled, these SAS tokens become invalid, regardless of their permissions.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/storage/common/shared-key-authorization-prevent?tabs=portal#understand-how-disallowing-shared-key-affects-sas-tokens" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q42] Account SAS Invalidation When Storage Account Key Access Is Disabled</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription contains a storage account named contoso2024. The storage account includes the following resources:
+
+cont1: Blob container
+
+share1: File share
+
+The contoso2024 storage account is configured with the settings shown below:
+<table><thead><tr><th><code>contoso2024</code> Account Setting</th><th>Configured Value</th></tr></thead><tbody><tr><td><strong>Account kind / Performance</strong></td><td>StorageV2 / Standard</td></tr><tr><td><strong>Secure transfer required</strong></td><td>Enabled</td></tr><tr><td><strong>Allow storage account key access</strong></td><td><strong>Disabled</strong></td></tr><tr><td><strong>Minimum TLS version</strong></td><td>Version 1.2</td></tr></tbody></table> The configuration defines the account kind, performance tier, security and access options, minimum TLS version, copy scope, and the default blob access tier.
+
+
+
+You also have a Microsoft Entra tenant with the following users, each assigned a Shared Access Signature (SAS) token for contoso2024:
+<table><thead><tr><th>User</th><th>SAS Type</th><th>Target Resource</th></tr></thead><tbody><tr><td><strong>User1</strong></td><td>User Delegation SAS (Entra-signed)</td><td><code>cont1</code> (Blob container)</td></tr><tr><td><strong>User2</strong></td><td>Service SAS (Account-key signed)</td><td><code>cont1</code> (Blob container)</td></tr><tr><td><strong>User3</strong></td><td>Account SAS (Account-key signed)</td><td><code>share1</code> (Azure File share)</td></tr></tbody></table>
+
+
+
+
+
+True or False:
+
+"User3 can access content in share1."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> False
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking Account SAS applies to share1 independently of storage account key status.<br>
+            <strong>💡 Rule:</strong> Account SAS relies on the Storage Account Key -&gt; Blocked whenever Shared Key access is Disabled.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              False is correct because because Key access on the storage account is disabled for this storage account. Hence no matter if the user has account-level SAS key, it cannot access the content.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q43] Azure Bastion Concurrent SSH Scaling — Basic vs Standard SKU</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">An Azure subscription contains 10 virtual machines and the following resources:
+<table><thead><tr><th>Resource</th><th>Configuration (Exhibit Summary)</th></tr></thead><tbody><tr><td><strong>VNet1</strong></td><td>Virtual Network containing 10 Virtual Machines + <code>AzureBastionSubnet</code></td></tr><tr><td><strong>Bastion1</strong></td><td>Azure Bastion &mdash; <strong>Basic SKU</strong> (Fixed 2 instances; host scaling disabled)</td></tr></tbody></table>
+
+
+You must ensure that Bastion1 can support 100 simultaneous SSH connections. The solution should require the least possible administrative effort.
+
+What action should you take first?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> Upgrade Bastion1 to the standard SKU.
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Trying to resize AzureBastionSubnet first instead of upgrading from Basic SKU (fixed 2 instances, no host scaling).<br>
+            <strong>💡 Rule:</strong> Host scaling on Bastion (&gt;2 instances / 100 SSH sessions) requires upgrading Basic -&gt; Standard SKU first.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Upgrade Bastion1 to the standard SKU is correct because with Basic SKU, only 2 instances can be created. And each instance supports upto 40 SSH concurrent users. Hence in order to support 10 sessions, we need to upgrade the SKU of the Bastion service to Standard which allows to define the number of instances you need. We need at least 3 instances in this case.<br><br><br>Configure scaling for the Bastion host is incorrect because this is only supported in Standard SKU of the Bastion service. Since the service is of type Basic, we first need to upgrade it to Standard.<br><br>Create and associate a network security group (NSG) is incorrect because an NSG only has rules for Inbound and Outbound traffic. It cannot help in configuring concurrent SSH sessions for Bastion service. For that you need to have multiple instances of the service running parallely,<br><br>Resize the subnet of Bastion1 is incorrect because the size of the subnet does not matter here. For concurrent sessions, users can use the same machine to connect to backend VMs, so subnet does not need to have 100 IP addresses available.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/bastion/configuration-settings" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q44] App Service Autoscale Sliding Window + Cooldown Timeline Math (Max 5 Instances)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 3: Deploy and manage Azure compute resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure App Service app named App1 that is currently running two instances.
+
+You configure an autoscale rule as shown below:
+<table><thead><tr><th>App1 Autoscale Rule Parameter</th><th>Configured Value (Exhibit Summary)</th></tr></thead><tbody><tr><td><strong>Metric / Threshold</strong></td><td>Average Memory Percentage &gt; <strong>70%</strong> (1-min time grain)</td></tr><tr><td><strong>Duration (Time Window)</strong></td><td><strong>15 minutes</strong></td></tr><tr><td><strong>Action</strong></td><td>Increase instance count by <strong>1</strong></td></tr><tr><td><strong>Cooldown period</strong></td><td><strong>5 minutes</strong></td></tr><tr><td><strong>Instance limits</strong></td><td>Starting/Current: <strong>2</strong> &bull; Maximum: <strong>5</strong></td></tr></tbody></table> The rule monitors the Memory Percentage metric across all instances, evaluates the average memory usage at a one-minute time grain, and triggers a scale-out action when the defined threshold is exceeded for a specified duration. When the condition is met, the rule increases the instance count by one and applies a cooldown period before another scale action can occur.
+
+
+
+For the Instance limits scale condition, the Maximum number of instances is set to 5.
+
+Over a continuous 30-minute period, App1 uses 80 percent of the available memory.
+
+What is the maximum number of instances that App1 can reach during the 30-minute period?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> 5
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking the 15-minute duration resets from zero after every 5-minute cooldown (yielding 3 or 4 instances instead of 5).<br>
+            <strong>💡 Rule:</strong> Cooldown does NOT wipe metric history! After cooldown expires, sustained high sliding-window average triggers immediately every cooldown cycle.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              5 is correct because it starts with 2 instances. After the first 15 min, it increases the count by 1 instance. The new count is 3 after 15 minutes. 5 minutes is the cool down period in which no scaling happens. After these 5 minutes, at 20 minutes past the starting point, the scaling happens again since the Memory percentage is still more than 70%. Similarly after 25 min, there will be one more increase in the instance count. Total count at this point is 5. So after the next 5 minutes (making it 30 minutes), it cannot increase the count anymore because the max instance count is set to 5. So the final count will remain 5 after 30 minutes.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/autoscale/autoscale-get-started#cool-down-period-effects" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q46] ARM Template Deployment Region: [resourceGroup().location] vs Default Parameter</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 3: Deploy and manage Azure compute resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription.
+
+You create an Azure Resource Manager (ARM) template file named deploy.json. The template defines a StorageV2 storage account that uses a Premium_LRS SKU. The resource name is generated dynamically by combining an index value with a unique string, and the template uses a copy loop to deploy multiple instances of the storage account.
+
+
+<pre style="background:#0f172a;color:#e2e8f0;padding:0.85rem;border-radius:6px;overflow-x:auto;font-size:0.78rem;margin:0.5rem 0;"><code>{
+  &quot;$schema&quot;: &quot;https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#&quot;,
+  &quot;contentVersion&quot;: &quot;1.0.0.0&quot;,
+  &quot;parameters&quot;: {
+    &quot;location&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;defaultValue&quot;: &quot;westus&quot;
+    }</code></pre>
+
+  },
+  "resources": [
+    {
+      "apiVersion": "2019-04-01",
+      "type": "Microsoft.Storage/storageAccounts",
+      "name": "[concat(copyIndex(), 'storage', uniqueString(resourceGroup().id))]",
+      "location": "[resourceGroup().location]",
+      "sku": {
+        "name": "Premium_LRS"
+      },
+      "kind": "StorageV2",
+      "properties": {},
+      "copy": {
+        "name": "storagecopy",
+        "count": 3
+      }
+    }
+  ]
+}
+
+
+You then connect to the subscription and run the following commands.
+
+<div style="margin:0.75rem 0;"><pre style="background:#0f172a;color:#e2e8f0;padding:0.85rem;border-radius:6px;overflow-x:auto;font-size:0.8rem;margin:0;"><code>New-AZResourceGroup -Name RG1 -Location "centralus"
+New-AZResourceGroupDeployment -ResourceGroupName RG1 -TemplateFile "deploy.json"</code></pre></div>
+
+
+
+True or False:
+
+"The commands will create storage accounts in the West US Azure region."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> False
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Seeing &quot;defaultValue&quot;: &quot;westus&quot; in parameters.location and assuming storage accounts deploy to West US.<br>
+            <strong>💡 Rule:</strong> Always check each resource&#x27;s actual &quot;location&quot; expression: [resourceGroup().location] overrides unused template parameters.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              False is correct because the storage accounts are created in the location of the resource group which is Central US.<br><br><br><br>NOTE: If the location value in the template uses:<br><br>[parameters(&#x27;location&#x27;)]: the resource gets deployed to the location provided in the parameter (westus in this case).<br><br>[resourceGroup().location]: the resource inherits the region from the resource group, regardless of the parameter.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q51] Storage Account RBAC: Reader (Management) + Storage Blob Data Contributor (Data)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that includes a storage account named storageacct1234 and two users named User1 and User2.
+
+You assign User1 the role assignments shown below:
+<table><thead><tr><th>Principal</th><th>Role Assigned</th><th>Scope</th></tr></thead><tbody><tr><td><strong>User1</strong></td><td><code>Reader</code> (Management plane)</td><td>Resource Group (inherited to <code>storageacct1234</code>)</td></tr><tr><td><strong>User1</strong></td><td><code>Storage Blob Data Contributor</code> (Data plane)</td><td><code>storageacct1234</code> (Storage account)</td></tr></tbody></table> The assignments indicate that User1 has a Reader role inherited from the resource group scope and a Storage Blob Data Contributor role assigned directly at the storage account level.
+
+
+
+Based on these role assignments, which two actions can User1 perform?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> Upload blob data to storageacct1234. | <code>D</code> View blob data in storageacct1234.
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking Reader + Blob Data Contributor lets User1 view Azure File shares or edit storage firewall.<br>
+            <strong>💡 Rule:</strong> Storage Blob Data Contributor = Blobs ONLY (no File shares, no Firewalls, no RBAC role assignments).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Upload blob data to storageacct1234 is correct because the Storage Blob Data Contributor role is a data-plane role that allows read, write, and delete operations on blob containers and blobs within the storage account.<br><br><br><br>View blob data in storageacct1234 is correct because the ability to read blob content is granted by the Storage Blob Data Contributor role. The Reader role alone does not provide data access, but it allows viewing the storage account resource itself in the Azure portal.<br><br>Assign roles to User2 for storageacct1234 is incorrect because assigning RBAC roles requires Owner or User Access Administrator permissions. Neither the Reader role nor the Storage Blob Data Contributor role includes authorization to assign roles.<br><br>Modify the firewall of storageacct1234 is incorrect because changing networking or firewall settings is a management-plane operation that requires Contributor, Owner, or specific networking permissions. The Reader role is read-only, and the Storage Blob Data Contributor role applies only to blob data access.<br><br>View file shares in storageacct1234 is incorrect because Azure Files access is controlled by separate data-plane roles such as Storage File Data SMB Share Reader or Storage File Data SMB Share Contributor. The Storage Blob Data Contributor role applies only to blob storage and does not grant access to file shares.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles#storage-blob-data-contributor" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q53] Azure Bastion Basic SKU Supporting Portal Browser SSH Across Peered VNets</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that includes the following virtual networks:
+<table><thead><tr><th>Virtual Network</th><th>Peering / Resources</th></tr></thead><tbody><tr><td><strong>VNet1</strong></td><td>Peered with <code>VNet2</code> &bull; Hosts <code>Bastion1</code> (<strong>Basic SKU</strong>) &amp; <code>VM1</code></td></tr><tr><td><strong>VNet2</strong></td><td>Peered with <code>VNet1</code> &bull; Hosts <code>VM2</code> (<strong>Linux VM</strong>, private IP only)</td></tr><tr><td><strong>VNet3</strong></td><td>Not peered with VNet1 &bull; Hosts <code>VM3</code> (private IP only)</td></tr></tbody></table>
+
+
+The subscription also contains the following virtual machines:
+
+
+Each virtual machine has only a private IP address assigned.
+
+You then deploy an Azure Bastion resource with the following configuration:
+
+
+
+
+True or False:
+
+"The Azure portal can use SSH to connect to VM2 through Bastion1."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> True
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Confusing Basic SKU&#x27;s lack of Native Client support (ssh.exe / mstsc.exe) with browser-based Azure Portal SSH.<br>
+            <strong>💡 Rule:</strong> Bastion Basic SKU = Portal browser RDP &amp; SSH YES (across direct peering too!); Native Client (mstsc/CLI) NO.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              True is correct because Bastion1 is deployed in VNet1 using the Basic SKU, which supports RDP for Windows VMs and SSH for Linux VMs through the Azure portal’s browser-based session. VM2 is a Linux VM located in VNet2, and since VNet2 is directly peered with VNet1, Bastion1 can be used to establish an SSH session from the portal. The Basic SKU limitation only applies to native client support (mstsc.exe or ssh.exe), which requires the Standard SKU. Since the question specifically states “Azure portal”, SSH through the portal is fully supported.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/bastion/native-client#deploy-bastion-with-the-native-client-feature" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q55] Azure Container Registry (ACR) Admin User Sign-In Username</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 3: Deploy and manage Azure compute resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that contains an Azure container registry named ShireenReg1.
+
+You enable the Admin user for ShireenReg1.
+
+After enabling the Admin user, you want to sign in directly to the container registry.
+
+Which username can you use to sign in to ShireenReg1?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> ShireenReg1
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Guessing Linux/generic usernames like root, admin, or administrator.<br>
+            <strong>💡 Rule:</strong> ACR Admin User login username = EXACT Registry Name (e.g., ShireenReg1).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              ShireenReg1 is correct because when you enable the admin user for an Azure container registry, Azure provides the registry name itself as the username. This means you can use the container registry&#x27;s name (in this case, &quot;ShireenReg1&quot;) as the username, along with the admin user access key as the password, to log in.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-authentication?tabs=azure-cli" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q56] Control-Plane Reader + Storage Account Level Public Access Flag vs Container Public Read</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 2: Implement and manage storage</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure Storage account named contoso2024 that contains the following resources:
+
+container1: a blob container that stores File1
+
+share1: an Azure File share that stores File2
+
+You have the following users and permissions assigned for contoso2024:
+
+User1: Reader role
+
+User2: Storage Account Contributor role
+
+User3: Has an access key for contoso2024
+
+The storage account contoso2024 is configured with secure transfer enabled, public blob access enabled, storage account key access disabled, and Azure Active Directory authorization disabled in the Azure portal.
+
+
+
+
+
+True or False:
+
+"User1 can read File1."</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> False
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Seeing &quot;Allow Blob public access: Enabled&quot; + Reader role and thinking User1 can read File1.<br>
+            <strong>💡 Rule:</strong> Account Reader != Data Read, and Account Public Access Enabled != Anonymous Container Access enabled by default.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              False is correct because Reader role gives you access to read the metadata and configuration of the storage account (on the service-level). It does not give you read access to the content of blob storage. Hence User1 cannot read File1.<br><br><br><br>Note: While &quot;Allow Blob public access&quot; is enabled at the storage account level, this only means that public access is permitted if the individual container is configured to allow it (such as &quot;container&quot; or &quot;blob&quot; level anonymous access). However, unless the container is explicitly set to public access (which is not indicated in the question), anonymous users cannot access the blob data. In this scenario, User1 has only the Reader role (control plane access) and no data plane permissions, and we have no information that public access is configured on the container. Therefore, User1 cannot read File1.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q65] Container Apps Environment VNet Placement (Min /23 Subnet Exhaustion Check)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 3: Deploy and manage Azure compute resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription with the following virtual networks:
+<table><thead><tr><th>Virtual Network</th><th>Total Address Space</th><th>Existing Subnets</th></tr></thead><tbody><tr><td><strong>VNet1</strong></td><td><code>10.1.128.0/23</code> (512 IPs)</td><td><code>Subnet1</code>: <code>10.1.128.0/24</code> (256 IPs used &rArr; 256 left)</td></tr><tr><td><strong>VNet2</strong></td><td><code>192.168.0.0/16</code> (65,536 IPs)</td><td><code>Subnet21</code>: <code>/17</code> + <code>Subnet22</code>: <code>/17</code> (100% full!)</td></tr><tr><td><strong>VNet3</strong></td><td><code>172.16.0.0/16</code> (65,536 IPs)</td><td><code>Subnet3</code>: <code>172.16.1.0/24</code> (256 IPs used &rArr; 65,280 left)</td></tr></tbody></table>
+
+
+The subnets are configured with the following IP address ranges:
+
+Subnet1: 10.1.128.0/24
+
+Subnet21: 192.168.0.0/17
+
+Subnet22: 192.168.128.0/17
+
+Subnet3: 172.16.1.0/24
+
+You plan to deploy a container app named app1 in the East US region.
+To support this, you need to create a container app environment named env1 with the following conditions:
+
+Uses its own (and existing) virtual network.
+
+Uses its own (and new) subnet.
+
+Is connected to the smallest possible subnet.
+
+To which virtual networks can you connect env1?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>C</code> VNet3 only
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking VNet1 (/23 with a /24 subnet already used) or VNet2 (/16 with two /17 subnets) still has room for a /23 subnet.<br>
+            <strong>💡 Rule:</strong> Always subtract existing subnet CIDRs from total VNet address space! Two /17s = 100% of a /16; one /24 eats half a /23.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              VNet3 only is correct because the requirement specifies that the container app environment (env1) must use its own (and new) subnet and must connect to the smallest possible subnet. Additionally, the subnet must be able to accommodate a minimum /23 CIDR range, which requires at least 512 IP addresses.<br><br>VNet1 has an IP address space of /23 (512 IP addresses in total). Subnet1 already occupies /24, which uses 256 addresses, leaving insufficient IP addresses to create a new /23 subnet.<br><br>VNet2 has an IP address space of /16 (65,536 IP addresses). However, it already contains two subnets, each with /17 ranges (32,768 IP addresses each). This allocation exhausts the available IP space, leaving no room for an additional /23 subnet.<br><br>VNet3 also has an IP address space of /16 (65,536 IP addresses). Subnet3, which occupies /24, only consumes 256 addresses, leaving sufficient IP space to create a new /23 subnet.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/container-apps/vnet-custom?tabs=bash&amp;pivots=azure-portal#restrictions" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q66] Container Apps Environment Minimum Dedicated Subnet Mask (/23 Legacy Consumption)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 3: Deploy and manage Azure compute resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription with the following virtual networks:
+<table><thead><tr><th>Virtual Network</th><th>Total Address Space</th><th>Existing Subnets</th></tr></thead><tbody><tr><td><strong>VNet1</strong></td><td><code>10.1.128.0/23</code> (512 IPs)</td><td><code>Subnet1</code>: <code>10.1.128.0/24</code> (256 IPs used &rArr; 256 left)</td></tr><tr><td><strong>VNet2</strong></td><td><code>192.168.0.0/16</code> (65,536 IPs)</td><td><code>Subnet21</code>: <code>/17</code> + <code>Subnet22</code>: <code>/17</code> (100% full!)</td></tr><tr><td><strong>VNet3</strong></td><td><code>172.16.0.0/16</code> (65,536 IPs)</td><td><code>Subnet3</code>: <code>172.16.1.0/24</code> (256 IPs used &rArr; 65,280 left)</td></tr></tbody></table>
+
+
+
+The subnets are configured with the following IP address ranges:
+
+Subnet1: 10.1.128.0/24
+
+Subnet21: 192.168.0.0/17
+
+Subnet22: 192.168.128.0/17
+
+Subnet3: 172.16.1.0/24
+
+You plan to deploy a container app named app1 in the East US region.
+To support this, you need to create a container app environment named env1 with the following conditions:
+
+Uses its own (and existing) virtual network.
+
+Uses its own (and new) subnet.
+
+Is connected to the smallest possible subnet.
+
+Which subnet mask should you use?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> /23
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Picking /26 or /24 instead of AZ-104&#x27;s tested /23 Consumption-only requirement.<br>
+            <strong>💡 Rule:</strong> AZ-104 Container Apps VNet Consumption subnet minimum = /23 (512 IPs); modern Workload Profiles = /27 (32 IPs).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              /23 is correct because, as per Microsoft&#x27;s official recommendation, a container app environment requires a dedicated subnet with a minimum address space of /23 when connecting to a virtual network. This allocation ensures sufficient IP addresses (512) for both current and future scaling needs of the container app environment. Additionally, the requirement specifies selecting the smallest possible subnet that meets these prerequisites, and /23 is the optimal choice in this scenario.<br><br>Therefore, /23 satisfies both the minimum requirement and the smallest possible subnet criteria for deploying a container app environment in an Azure virtual network.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/container-apps/vnet-custom?tabs=bash&amp;pivots=azure-portal#restrictions" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q67] Standard Load Balancer Outage Caused by NSG Blocking Health Probe (AllowAzureLoadBalancerInBound)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">Note: This question is part of a series that uses the same overall scenario. Each question in the series proposes a different solution that may or may not satisfy the stated requirement.
+
+
+
+You have an application named App1 that runs on two Azure virtual machines, VM1 and VM2. Incoming traffic to App1 is handled through an Azure Load Balancer. The effective network security rules applied to VM2 are shown in the exhibit:
+<table><thead><tr><th>Priority</th><th>Rule Name</th><th>Source</th><th>Destination / Port</th><th>Action</th></tr></thead><tbody><tr><td><code>100</code></td><td>Allow_Client</td><td><code>131.107.100.50</code></td><td>Any / TCP 443</td><td><strong>Allow</strong></td></tr><tr style="background:#fef2f2;"><td><code>200</code></td><td><code>Block_All_Other_443</code></td><td>Any</td><td>Any / TCP 443</td><td><strong>Deny</strong></td></tr><tr><td><code>65001</code> (Default)</td><td><code>AllowAzureLoadBalancerInBound</code></td><td><code>AzureLoadBalancer</code></td><td>Any / Any</td><td><strong>Allow</strong></td></tr></tbody></table>
+
+
+
+You observe that connection attempts from the IP address 131.107.100.50 to App1 over TCP port 443 are unsuccessful, even though the Load Balancer rules have been confirmed to be correctly configured.
+
+You want to ensure that traffic from 131.107.100.50 can successfully reach App1 on port 443.
+
+Proposed Solution: You remove the inbound network security rule named BlockAllOther443.
+
+Does this solution achieve the stated objective?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>A</code> Yes
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Thinking Priority 100 Allow 131.107.100.50 TCP 443 guarantees client access even when Priority 200 blocks TCP 443.<br>
+            <strong>💡 Rule:</strong> Custom NSG Deny TCP 443/80/Any below 65001 kills Azure Load Balancer Health Probes -&gt; Backend VM marked Unhealthy!
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Yes is correct because the inbound security rule Block_All_Other_443 (priority 200) denies all TCP 443 traffic from any source to any destination. This rule inadvertently blocks the Azure Load Balancer’s health probe traffic, which also uses TCP 443. Since health probes are required to mark backend VMs as healthy, VM2 is excluded from the load balancer rotation, causing all client traffic (even from 131.107.100.50, which is explicitly allowed by rule 100) to fail. By deleting the overly broad deny rule, the health probe is allowed through via the built-in AllowAzureLoadBalancerInBound rule (priority 65001), restoring VM2’s healthy state. Once the probe succeeds, the client IP 131.107.100.50 can connect successfully because its explicit allow rule (priority 100) is already in place.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/load-balancer/manage-rules-how-to" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q71] Public Standard Load Balancer Compatible Public IP Addresses (IPv6 Standard Static OK!)</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 4: Implement and manage virtual networking</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure subscription that uses the public IP addresses shown in the following table:
+<table><thead><tr><th>Public IP Name</th><th>IP Version</th><th>SKU</th><th>Assignment</th><th>Tier / Zone</th></tr></thead><tbody><tr><td><strong>IP1</strong></td><td>IPv4</td><td><strong>Basic</strong></td><td>Static</td><td>Regional</td></tr><tr><td><strong>IP2</strong></td><td>IPv4</td><td><strong>Basic</strong></td><td><strong>Dynamic</strong></td><td>Regional</td></tr><tr style="background:#f0fdf4;"><td><strong>IP3</strong></td><td><strong>IPv6</strong></td><td><strong>Standard</strong></td><td><strong>Static</strong></td><td>Zone-redundant</td></tr></tbody></table>
+
+
+You need to create a public Azure Standard Load Balancer.
+
+Which of the listed public IP addresses can be used for this deployment?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>B</code> IP3 only
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Eliminating IP3 because it is IPv6 (confusing Azure Firewall&#x27;s IPv4 requirement with Azure Standard Load Balancer!).<br>
+            <strong>💡 Rule:</strong> Standard Load Balancer = Standard + Static (IPv4 OR IPv6 both work!). Azure Firewall = IPv4 Standard Static.
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              IP3 only is the correct answer here. Azure Standard Load Balancers require a Standard SKU public IP address with a Static assignment. From the table:<br><br>IP3 has IP version IPv6, SKU Standard, Static assignment, and is zone-redundant. All these characteristics make it eligible to be associated with a Standard Load Balancer.<br><br>IP1 is incorrect because it uses the Basic SKU, which is not compatible with Standard Load Balancers.<br><br>IP2 is incorrect because it also uses the Basic SKU and is dynamically assigned, both of which disqualify it for use with a Standard Load Balancer.<br><br><br>Azure Load Balancers follow strict compatibility rules:<br><br>Standard Load Balancers support only Standard SKU public IPs with Static assignments.<br><br>Basic Load Balancers support only Basic SKU public IPs and allow Dynamic assignment, especially for IPv6, but cannot be used with Standard Load Balancers.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/load-balancer/skus#sku-comparison" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+        <article style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1.15rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+            <strong style="font-size:1rem;color:#0f172a;">[Exam #6 - Q82] Azure Monitor Alert Target for VM Windows System Event Logs</strong>
+            <span style="font-size:0.75rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#e0e7ff;color:#3730a3;">Domain 5: Monitor and maintain Azure resources</span>
+          </div>
+          <div style="background:#f8fafc;border-left:3px solid #94a3b8;padding:0.65rem 0.85rem;font-size:0.84rem;color:#334155;margin-bottom:0.65rem;white-space:pre-line;">You have an Azure virtual machine called VM1, and Azure Monitor is set up to capture events from the virtual machine.
+
+You need to configure an alert rule that notifies an administrator whenever an error is recorded in the System event log on VM1.
+
+Which resource should be selected as the target when creating this alert rule?</div>
+          <div style="padding:0.55rem 0.8rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;font-size:0.85rem;color:#065f46;margin-bottom:0.55rem;">
+            <strong>✅ Correct Answer:</strong> <code>D</code> Azure Log Analytics workspace
+          </div>
+          <div style="padding:0.55rem 0.8rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:0.82rem;color:#991b1b;margin-bottom:0.55rem;">
+            <strong>⚠️ Trap:</strong> Selecting the VM or &quot;metric alert&quot; when alerting on Windows OS Event Logs.<br>
+            <strong>💡 Rule:</strong> Alerting on OS Event Logs / Syslog / KQL queries -&gt; Target resource = Log Analytics Workspace (Log Search alert).
+          </div>
+          <details style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">
+            <summary style="cursor:pointer;font-weight:700;color:#4f46e5;">🔍 View Shireen Khan Explanation &amp; Verified MS Learn Link</summary>
+            <div style="margin-top:0.45rem;padding:0.65rem;background:#f8fafc;border-radius:6px;line-height:1.5;">
+              Azure Log Analytics workspace is the correct answer because when you want to create an alert based on event logs (such as System event log) collected from a virtual machine, those logs are first sent to a Log Analytics workspace via the Azure Monitor agent or Log Analytics agent.<br><br>Once the logs are in the workspace, you can query them using Kusto Query Language (KQL) and create log alert rules based on the results — such as triggering an alert when an error is logged in the System event log of VM1.<br><br><br><br>virtual machine is incorrect because you can only use metric-based alerts directly on VMs, not event log-based queries.<br><br><br><br>virtual machine extension is incorrect because extensions are agents that help collect data but are not targets for alerts.<br><br><br><br>metric alert is incorrect because event logs are not metrics. You need a log-based alert, not a metric-based one.
+              <div style="margin-top:0.45rem;"><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-overview" target="_blank" style="color:#2563eb;font-weight:700;">📖 Microsoft Learn Reference ↗</a></div>
+            </div>
+          </details>
+        </article>
+        
+  </div>
+</body>
+</html>

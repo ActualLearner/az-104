@@ -5,3 +5,9 @@ __pycache__/
 *.pyo
 .idea/
 .vscode/
+*_raw_input.txt
+parsed_exam*.json
+exam*_siblings.txt
+exam*_wrong_only.txt
+exam*_inspect.txt
+chat_*.txt

@@ -1,0 +1,618 @@
+# AZ-104 Final Exam-Eve War-Room Master Review (171 Errors + 12 Complete Chat Topic Modules)
+
+**Exam Appointment:** Tue Dec 1, 2026 @ 11:30 AM EAT (HaHuJobs Megenagna) | **Total Consolidated Coverage:** 12 Complete Chat Topic Modules (Oct 23 – Nov 30) + 171 Exam Error Rules
+
+## Exam-Morning Execution Plan (Tue Dec 1 — Read First on Wakeup!)
+1. **Morning Read (60–90m):** Skim ALL 12 Chat Topic Modules + 171 Error Rules in this War Room. Tick checkboxes as you lock them in; click **Unchecked Only** for your final 15-min glance.
+2. **Drill Your Unreviewed Exam #6 Errors (26Q):** Use `exam_simulator.html?exam=errors6&mode=practice` (plus `errors5` & `errors34` if you want extra reps).
+3. **10:00 AM Sharp (from 4 Kilo):** Tell your 8 AM lab instructor you are leaving on the dot for **HaHuJobs Megenagna** (3rd Floor Sisay Plaza, beside Grace Plaza) for your **11:30 AM EAT** check-in.
+4. **Exam Kit:** **Signed Passport + Addis Residential ID (`Woreda 3`) + water + small prayer mat**!
+
+---
+
+## Part 1: Every Chat Topic, Misconception & Verified Rule Covered (Oct 23 – Nov 30, 12 Modules)
+
+### 1. [D1 Governance & ARM] Subscriptions, ARM Templates, Policy 6 Effects, Locks & Tag Scopes
+- Platform Guardrail (sys.regionrestriction): Student/Trial subscriptions enforce Microsoft-injected RequestDisallowedByAzure region whitelists above subscription scope — even Owner cannot remove it; switch region instead.
+- ARM vs. Entra ID & Portal Blade Traps: Subscriptions, MGs & RGs live in ARM (never Entra ID). Checking when ARM templates deployed resources (TD Q6) => RG Deployments blade (NOT Properties!). Portal Wizard Illusion: Portal looks simultaneous, but ARM runs strict dependencies (e.g., VNet/Subnet + Standard PIP before Bastion/VM).
+- ARM Templates & Scopes: Sections: parameters, variables, resources, outputs; functions: dependsOn, copy + copyIndex(), resourceId(); pass secrets via Key Vault reference in parameters.json; Incremental (adds/updates) vs. Complete (deletes unlisted RG items!); what-if dry-run. Deploy RGs via Subscription scope (az deployment sub create; also group, mg, tenant). Azure Blueprints = retired (EOL Jan 31, 2027) -- NOT on AZ-104.
+- All 6 Azure Policy Effects & Scopes: Deny (blocks), Audit (flags non-compliant), Disabled (off), Append (adds fields pre-creation), Modify (adds/fixes tags or properties during/after), DeployIfNotExists (DINE) (deploys missing child resource e.g. AMA extension). Critical Trap: Only Modify & DINE require a Managed Identity + RBAC role + Remediation Task (for existing resources). Exclusions (notScopes) can exclude MGs/Subs/RGs/Resources -- NEVER Tenant Root Group.
+- Resource Locks & Tag Scopes (Strict Hierarchy): Locks override RBAC (even Owner must delete the lock first); managed only by Owner or User Access Administrator (NOT Contributor); inherit top-down (most restrictive wins). CanNotDelete allows modify & move; ReadOnly blocks modify, delete & moving into/out of RG. Scope Rule: Policy & RBAC apply at Management Groups; Locks & Tags ONLY apply at Subscription, RG, or Resource (NO MG Locks, NO Entra ID locks on groups, NO MG Tags, and Tags do NOT inherit automatically without Policy; Tag Contributor fails in RG/Resource Portal UI, works in CLI/PS/API).
+
+### 2. [D1 Entra ID] App Reg vs Service Principal, 4 Group Types, Auth Roles, Custom Attrs & Hybrid Sync
+- Apps, SPs, OAuth & B2B/B2C: App Registration = 1:1 global codebase; Service Principal = tenant instance (1:1 Single-Tenant vs. 1:Many Multi-Tenant across customer tenants; First-party Microsoft Apps = pre-consented SPs targetable by Conditional Access). Delegated Permissions = acts on behalf of signed-in user (appid + upn; Single vs Multi-Tenant gates who can log in) vs. Application Permissions = daemon acts as itself. B2B invites partners as Guest users inside your corporate tenant; B2C / External separates millions of consumers into a dedicated tenant (Google/Facebook IdPs do NOT create Service Principals).
+- 4 Group Types Matrix (securityEnabled Gate): Security Group (Licensing YES, Azure RBAC YES [inherits through nesting!], SSPR YES, Entra Roles YES if isAssignableToRole=true; supports nesting — Note: Licensing does NOT inherit cleanly through nested groups). Microsoft 365 Group (Mailbox/SharePoint/Teams/Planner; Licensing YES if securityEnabled, Azure RBAC YES, SSPR YES, Entra Roles YES if set at creation; no nesting). Mail-Enabled Security Group (Licensing YES, Azure RBAC YES, SSPR NO ❌, Entra Roles NO). Distribution Group (email ONLY -- NO Licensing/RBAC/SSPR).
+- Role-Assignable Groups & Naming Policy: isAssignableToRole = true is OFF (No) by default, immutable (set AT CREATION ONLY), blocks nesting, cannot be dynamic, and cannot be ARM-locked. Group Naming Policy (3 steps): Entra Groups -> Naming policy -> Prefix-Suffix -> Attribute (Office/Department) + Blocked words CSV.
+- Custom Security Attributes: Protected tenant schema (Attribute Sets -> Definitions -> Assignments). Even Global Administrator CANNOT read/define/assign them by default! Must hold Attribute Definition Administrator / Attribute Assignment Administrator / Attribute Assignment Reader. Supported targets = Users, Service Principals (Enterprise Apps), Managed Identities & Devices -- STRICTLY NOT Groups ❌!
+- Entra Auth Admin Roles & Devices: Auth Policy Admin = tenant-wide SSPR policy & auth methods; Auth Admin = resets passwords/MFA for non-admin users only; Privileged Auth Admin = resets admins; Security Admin = Defender/Sentinel/ID Protection (no password resets). Devices: Entra Registered (BYOD), Entra Joined (cloud corp), Entra Hybrid Joined (on-prem AD + synced cloud object).
+- Hybrid Identity, Sync & Staging Mode: AD Hierarchy: Object < OU < Domain < Tree < Forest (ultimate security boundary). Entra Connect Sync (on-prem SQL; 1 server = 1 Entra tenant strictly; 1 AD Forest can sync to multiple tenants via separate servers + mutually exclusive OU filtering, but ONLY ONE tenant may enable Writeback [Password/Device/Group Writeback]!) vs. Entra Cloud Sync (<100MB agent, cloud rules engine, multi-agent active HA). Staging Mode = Active/Passive standby (Import+Sync run, Export disabled -- used for DR, change preview, and Swing Migration OS upgrades). Sync talks outbound HTTPS TCP 443 (login.microsoftonline.com, no VPN required; uses ER Microsoft Peering if configured). Auth: PHS (cloud sign-in, survives DC outage + Leaked Credential Detection) vs. PTA (agents pull outbound 443, breaks if on-prem down) vs. AD FS; Seamless SSO = AZUREADSSOACC Kerberos ticket.
+
+### 3. [D1/D2/D3 RBAC & ABAC] Control vs. Data Plane, Contributor Limits, App Deploy & VM Login
+- Control Plane vs. Data Plane Isolation: Reader / Contributor / Storage Account Contributor / Virtual Machine Contributor / Global Administrator grant ZERO data-plane access inside Blobs, Queues, Key Vault secrets, or VM OS logins! Conversely, holding ONLY Storage Blob Data Reader cannot even list/find the Storage Account in the Portal without control-plane Reader (can still connect via direct URL/CLI).
+- Contributor Scope Boundaries: Website Contributor can create/manage Web Apps & Slots inside an existing App Service Plan, but cannot create/scale App Service Plans (Web Plan Contributor) or assign IAM roles. Virtual Machine Contributor can deploy VMs into an existing VNet, but cannot create VNets/Subnets (Network Contributor).
+- App Service Deploy & Login Isolation: Web Deploy (443 + Entra OAuth) beats FTP (21) / FTPS (990/21); basicPublishingCredentialsPolicies disables legacy user/pass; Kudu SCM (*.scm.azurewebsites.net) = App Service deployment engine (vs. SCIM provisioning). VM Login: Virtual Machine User Login or Virtual Machine Administrator Login works cleanly without VM Contributor.
+- Azure ABAC (Role Assignment Conditions): Supported ONLY on Blob Storage (containers/blobs/ADLS Gen2) and Queue Storage (NEVER Azure Files or Tables!). Evaluates @Request, @Resource (Blob Index Tags), and @Principal (Custom Security Attributes). Container permissions cascade downward to all blobs inside. Boolean OR Trap: (Action != write) OR (Container == finance) grants ALL reads everywhere because part 1 is true! Sub cap = 4,000 role assignments.
+
+### 4. [D2 Storage Core] Account Kinds, Blob Types, ADLS Gen2, Leases, Versioning, SAS & Replication
+- Storage Services vs. Databases & VHDs: Azure SQL & Cosmos DB are standalone PaaS engines (Storage holds SQL .bak files/logs, not live DBs). .iso = installer disc; .vhd = installed hard disk stored as a 512-byte Page Blob (migration via Add-AzVhd vs. ongoing Azure Backup).
+- 3 Blob Types & Account Compatibility: Block Blobs (99% files; Hot/Cool/Cold/Archive), Append Blobs (append-only logs), Page Blobs (512-byte random R/W disks). Premium Accounts (SSD): Strictly LRS or ZRS ONLY (NO GRS/GZRS, NO Hot/Cool/Archive tiers, cheaper transactions); 3 kinds: BlockBlobStorage (holds BOTH Block & Append Blobs; Lifecycle = Delete ONLY), PageBlobStorage, FileStorage (Files only). GPv2 + ZRS/GZRS blocks the Archive tier; legacy BlobStorage supports LRS/GRS/RA-GRS + Archive; legacy GPv1 has NO access tiers and NO Lifecycle.
+- ADLS Gen2 (HNS): Enabling Hierarchical Namespace at creation ONLY turns GPv2 Blob into ADLS Gen2 (real atomic directory ops & POSIX ACLs for Spark/Databricks/Synapse). Containers CANNOT be nested (top-level = Filesystem); HNS blocks Blob Versioning & PITR.
+- Leases & Stored Access Policies: Container Lease triggers exclusive lock (HTTP 412 LeaseIdMissing) blocking Portal Set Container ACL / Access Policies until Break lease. Stored Access Policies attach ONLY to Container, File Share, Queue, or Table (NEVER individual blobs or root account!) with max 5 per resource (6th throws HTTP 400).
+- Redundancy Copies, Failover & Feature Matrix: LRS = 3 copies (1 DC, 11 9s); ZRS = 3 copies (3 AZs, 12 9s); GRS/RA-GRS = 6 copies (16 9s); GZRS/RA-GZRS = 6 copies (16 9s). Read secondary without failover = RA-GRS / RA-GZRS; Customer-Managed Account Failover promotes secondary to full Read-Write LRS (takes over primary endpoint). Versioning: deleting hides blob and saves it as a previous version (old versions survive!). Object Replication: unidirectional Block Blobs only (dest container read-only; Versioning ON both + Change Feed ON source). Lifecycle: Block & Append blobs only (NO Files/Page!); last-access rules require Last Access Time Tracking (updates once per 24h on read; metadata calls ignored).
+- SAS Types, Storage Explorer & Routing: Account SAS (ss=bfqt, srt=sco, Master Key), Service SAS (1 container/share/queue/table, Master Key), User Delegation SAS (Blob/ADLS ONLY via Entra Blob Delegator). Disabling Allow storage account key access kills Account & Service SAS immediately! Storage Explorer: Connection String supports custom endpoints/Azurite/SAS; Account Name+Key requires public cloud + Master Key. Routing Preference (Microsoft global network cold-potato vs. Internet hot-potato cheaper egress) affects public endpoints only (changeable post-creation alongside MMK<->CMK; Infrastructure encryption = creation-only).
+
+### 5. [D2 Azure Files, AzCopy & Bulk] SMB Mounts, Kerberos, Firewall Rules, AzCopy & Data Box
+- Blob vs. Azure Files vs. Managed Disk: Managed Disk = internal SSD locked to 1 VM; Azure Files = multi-client NAS over SMB TCP 445 (Windows + Linux cifs-utils) or NFS 4.1 TCP 2049 (Premium FileStorage ONLY for POSIX permissions/symlinks). FSLogix AVD user profiles mandate Premium FileStorage for concurrent login IOPS.
+- Native SMB Mounting Auth (net use / New-PSDrive Port 445): Works ONLY with Storage Account Access Keys OR Kerberos Identity Auth (On-prem AD DS, Entra Domain Services, Entra Kerberos; AD Computer accounts use Default Share Permission + NTFS ACLs instead of Entra user RBAC; Cloud Entra users get IAM on share1). SAS tokens NEVER work with SMB mounting! If ISP blocks TCP 445, AzCopy/Storage Explorer (HTTPS 443) copies files (never mounts) or use P2S VPN to mount.
+- Storage Firewall & Encryption At Rest: VNet firewall rules ("Selected networks") strictly require Service Endpoints (IPv4 public allow rules do NOT match same-region Azure VMs!). Use Private Endpoints to disable public access completely. All Azure storage at rest uses AES-256 DEK wrapped by MMK or Key Vault RSA CMK; Encryption Scopes = Blob Containers & Blobs ONLY.
+- AzCopy v10 Rules (Verified Latest): Syntax azcopy copy <SRC> <DST> [--recursive] [--block-blob-tier=Hot|Cool|Cold|Archive] [--preserve-smb-permissions=true]; mirror+delete orphans = azcopy sync --delete-destination=true. Azure Files Auth Nuance: Older banks expect SAS Token; modern Azure also supports Entra ID ONLY with Storage File Data Privileged Contributor/Reader (standard SMB Share Contributor fails!). Blob -> Azure Files requires SAS on BOTH; Cool/Archive S2S copy needs --s2s-preserve-access-tier=false.
+- Offline Physical Bulk Transfer: Azure Data Box = Microsoft ships you rugged hardware (Disk 35TB / Box 80TB / Heavy 800TB). Azure Import/Export = customer ships their own SATA drives encrypted with BitLocker + WAImportExport.exe.
+
+### 6. [D3 Compute & Disks] AHB Licensing, Managed Disk ZRS, Host Write-Caching & Extensions
+- VM Costs & Azure Hybrid Benefit (AHB): Hourly bill = Compute + OS/App License + Managed Disk + Egress. Deallocating stops compute billing while OS (C:\) & Data (E:\) Managed Disks keep all installed apps intact. AHB (Windows Software Assurance, Red Hat Cloud Access, SUSE BYOS) is strictly a commercial license/audit contract -- zero Entra Connect or technical license transfer.
+- VM Zone vs. Disk ZRS Independence: Choosing an Availability Zone on VM Basics does NOT make disks ZRS (defaults to LRS!); set StandardSSD_ZRS or Premium_ZRS on Disks. Only Standard SSD & Premium SSD support ZRS (Standard HDD, Ultra, Premium v2 do NOT). Same VM can mix LRS & ZRS disks; cannot convert LRS <-> ZRS in place.
+- VM Disk Host Caching & Write-Cache Data Loss: Read/Write (write-back) acknowledges OS writes in volatile host SSD cache *before* lazily flushing to durable Managed Disk => host crash corrupts databases/logs! Matrix: OS Disk default = Read/Write; Read-heavy DB Data Disk = Read-only; Write-heavy DB / SQL T-Logs / AD NTDS.dit = None.
+- Disk Encryption, NIC ipconfig & Extensions: SSE-CMK uses a regional Disk Encryption Set (DES) (vs. inside-OS ADE BitLocker). ipconfig is a NIC child bundle holding 1 private IP + optional PIP + optional LB pool (enables multi-IP VMs; Azure CLI auto-creates on NIC create, requires az network nic ip-config update when adding PIP later). Custom Script Extension = runs once (imperative) vs. Azure DSC Extension (Microsoft.Powershell.DSC) = runs continuously on a 15-min loop to remediate config drift (declarative).
+
+### 7. [D3 Availability, Scaling & Apps] AvSet vs Zones vs VMSS, App Service Tiers/Backups, ACI/ACA/ACR
+- VM Resiliency Hierarchy (Mutually Exclusive): Single VM SLA: Prem SSD/Ultra 99.9%, Std SSD 99.5%, Std HDD 95.0%. Availability Set (1 DC, Free): max 3 FDs (region-dependent 2–3), max 20 UDs (default 5), max 200 VMs, 99.95% SLA; join AT CREATION ONLY; AllocationFailed resize requires deallocating ALL VMs in the AvSet. Availability Zones (3 DCs in region, Free selection, ~$0.01/GB cross-zone): 99.99% SLA; supersedes AvSets.
+- VMSS Uniform vs. Flexible: Uniform placement group = 5 FDs, 5 UDs (e.g. 10 VMs / 5 UDs = max 2 down => 8 online). Flexible VMSS deprecates Update Domains (uses Live Migration + FD-by-FD updates) and requires Same Region + Same RG + Same VNet/subnet to attach existing VMs! Cross-Region DR = Paired Regions (>300 mi) + ASR (~$25/mo/VM) / Front Door.
+- App Service Plans, Stacks, Backups & Autoscale: Hidden Webspace = (Original RG + Region + OS) -- moving apps between plans requires Same RG + Region + OS! Runtime OS Matrix: Python & PHP 8.x = Linux ONLY; .NET Framework 3.5–4.8 = Windows ONLY; .NET Core/Node/Java = Both. Tiers: F1 = 0 custom domains; D1 = custom domain (Win), no autoscale; B1–3 = manual max 3, VNet Int, prod backup; S1+ = Autoscale max 10 + 5 slots + slot backups. App Service Backup targets a Blob Container via SAS token (max 10 GB; NOT Backup Vault, no Managed Identity); exclusion file = _backup.filter (NO .txt!) in wwwroot (Staging slot backups ignored; excluded folders preserved on restore!). Cooldown Math: Cooldown suppresses scale actions during window, NOT metric lookback -- sustained load scales every cooldown tick.
+- App Service VNet Direction: Regional VNet Integration = Outbound ONLY into empty delegated subnet (Microsoft.Web/serverFarms, min /28, rec /26; reaches host + same-region peered VNets w/ WEBSITE_VNET_ROUTE_ALL). Private Endpoint = Inbound ONLY. ASE (Isolated) = native VNet Inbound+Outbound across peering.
+- ACI vs. Container Apps (ACA) vs. ACR: ACI supports Linux & Windows, has NO autoscaling; restartPolicy = Always / OnFailure / Never; Total CPU = sum(requests) (remove limit > request to stop burst starvation!). Windows ACI = max 1 container/group & NO Azure Files mounts (Azure Files SMB = Linux ACI only!). Container Apps (ACA) = Linux ONLY, KEDA horizontal autoscale (0 -> N), /23 Consumption (/27 Workload Profiles). ACR (Regional): Basic (10 GB, webhooks), Standard (100 GB), Premium (500 GB + Geo-Replication + Private Link + CMK + Content Trust DOCKER_CONTENT_TRUST=1).
+
+### 8. [D4 Network Core & DNS] Subnets, CIDR Overlap, NSG/ASG Scopes, Dedicated Subnets & Custom DNS
+- Subnet 5 Reserved IPs & CIDR Overlap Trick: Azure reserves 5 IPs/subnet (.0 net, .1 GW, .2/.3 DNS, .255 broadcast). CIDR Overlap: Different /xx masks still overlap (e.g., 10.0.0.0/16 swallows 10.0.1.0/24). Lock octet trick: /8 locks 1st octet; /16 first 2; /17 splits 3rd (0–127 / 128–255); /24 first 3; /25 splits 4th half; /26 quarters.
+- NSG Defaults, Evaluation & Internet Tag: Subnets have NO NSG by default (None = wide open!). Inbound: Subnet NSG -> NIC NSG -> OS Firewall (DROP at either stops traffic!). Outbound: NIC NSG -> Subnet NSG. Built-in Internet service tag excludes S2S VPN / RFC1918 private IPs.
+- NSG vs. ASG Boundaries: NSG = Regional (spans subnets & multiple same-region VNets). ASG = VNet-bound (groups VMs/VMSS NICs across multiple subnets strictly inside the SAME VNet -- NEVER across peered VNets!).
+- Exclusive Subnets (No other VMs allowed!): AzureBastionSubnet (/26+), GatewaySubnet (/27 rec, /29 Basic legacy only -- NO NSG!), AzureFirewallSubnet (/26), AzureFirewallManagementSubnet (/26), RouteServerSubnet (/27), Delegated (App Service /28–/26, ACI /28).
+- DNS, Platform VIP & Custom Domains: 168.63.129.16 = Azure resolver/LB probe/DHCP VIP. Default DNS registers auto-PTR ([vmname].internal.cloudapp.net, removed on deallocate) and does NOT resolve across peered VNets -> use Private DNS Zones (max 100 auto-reg VNets/zone; 1 auto-reg zone/VNet vs. 1,000 resolution links) or Private Resolver. Domain Verification: Entra ID = TXT or MX; App Service = ALWAYS asuid TXT first (never MX!) + CNAME (subdomain) or A (root/apex).
+
+### 9. [D4 Connectivity, Routing & Sec] Peering, Gateways, UDRs, Private Link, LB, App GW, FW & Bastion
+- VNet Peering (Max 500/VNet, 1,000 w/ AVNM): Works across regions, subscriptions & Entra tenants (mutual RBAC + non-overlapping CIDRs; overlapping CIDRs workaround = NAT/VNet GW/FW proxy). Non-transitive! Hub-and-Spoke gateway transit: Hub sets Allow gateway transit, Spokes set Use remote gateways (plus Allow forwarded traffic for NVAs).
+- NAT Gateway vs. VNet Gateway vs. Route Server: NAT GW = Outbound public Internet SNAT only. VNet GW (GatewaySubnet) = Private hybrid: S2S VPN (IPSec + Local Network GW; VpnGw1–3 max 30 tunnels, 4–5 max 100; Forced tunneling = 0.0.0.0/0 BGP/Default Site), P2S VPN (remote users reach full VNet/Private Endpoints via Cert/Entra/RADIUS; re-download client package on new peering!), ExpressRoute (50M–100Gbps SLA, unencrypted unless IPSec added; Global Reach links offices). ER+VPN Coexistence: Non-Basic SKUs, /27+, VPN ASN = 65515. Azure Route Server (RouteServerSubnet /27): Control-plane BGP route exchange with NVAs (never touches data packets).
+- UDRs / Route Tables: Attach to Subnets ONLY (max 400 routes/table, 1,000 AVNM; 200 tables/region/sub). Evaluation: Longest Prefix Match first, then UDR > BGP > System Route. Keep BGP propagation ON and NO 0.0.0.0/0 -> NVA/None on GatewaySubnet.
+- Service Endpoint vs. Private Endpoint vs. Private Link Service: Service Endpoint = Free, backbone path, PaaS keeps Public IP, locks firewall to subnet, NO on-prem access (0 endpoints needed for Entra ID!; 1 Microsoft.Storage covers all same-region storage accounts). Private Endpoint = Paid subnet NIC/IP, reachable from on-prem & overlapping VNets, allows disabling Public Access + requires privatelink.* DNS. Private Link Service (pls-*) = strictly tied to a Standard Internal LB (ILB) + NAT subnet (privateLinkServiceNetworkPolicies disabled) + Alias.
+- Load Balancer, App Gateway/WAF, Firewall & Bastion: Basic LB (retired Sept 30 2025; open by default; single AvSet OR single VMSS ONLY). Standard LB (closed by default needing NSG + Standard/No PIP, Static IPv4/IPv6; custom NSG Deny 443 below 65001 AllowAzureLoadBalancerInBound kills health probes from 168.63.129.16!; regional NIC pools = Same VNet & Region; Cross-Region Global LB wraps regional Standard LBs). App Gateway (L7 HTTP/S) = URL-path routing, multi-site, SSL termination, cookie affinity, peered VNet backends, WAF v2 blocks OWASP SQLi/XSS regionally (Front Door + WAF = global). Azure Firewall (L3–7, AzureFirewallSubnet /26) = stateful DNAT -> Network -> Application (FQDN), Static+Standard+Regional+IPv4 PIP. Bastion: Basic (2 fixed instances, browser portal peering YES in modern Azure [watch older banks expecting Standard!], NO native client/links); Standard (2–50 scaling, ~20 RDP / ~40 SSH per instance, native client, shareable links); Developer (no peering); Premium (session recording).
+
+### 10. [D5 Backup & ASR] RSV vs. Backup Vault, Min Frequencies, VM Enhanced Mandate & 4 Restore Modes
+- Backup Center Vault Split: Recovery Services Vault (RSV) = Full Azure VMs (agentless VMSnapshot), Azure Files (snapshots + vaulted), SQL Server & SAP HANA inside Azure VMs, On-prem MARS (.VaultCredentials expires 10 days; encryption passphrase NEVER stored by Microsoft!) & MABS/DPM, ASR. Backup Vault (BV) = Blobs (Vaulted Daily/Weekly + Operational), Individual Managed Disks, AKS, Azure PostgreSQL. No target Storage Account needed in backup policies (data lives in RSV)! Backup MUA = Resource Guard; Unmanaged disk backup + firewall = Trusted Microsoft Services bypass.
+- Minimum Schedule Frequencies: VM Standard = 24h (1x/day, 1–5d Instant Restore); VM Enhanced = 4h (4/6/8/12/24h, up to 30d Instant Restore); Azure Files = 1h (1,2,4,6,8,12h, max 200 recovery points; Q62 tested 4h); Managed Disks = 1h Std/Prem v1 (12h Prem v2/Ultra); Blobs = 24h Daily/Weekly; MARS = 3x/day (System State 1x/day); SQL T-Logs = 15 min.
+- VM Enhanced Policy Mandate (RSV VMs ONLY!): Standard vs. Enhanced exists strictly for Azure VMs in RSV (NOT on Vaults, NOT on BV). Forced by: Ultra Disks, Premium SSD v2, Trusted Launch VMs, Confidential VMs, Sub-daily (<24h) schedules, >5d Instant Restore, Multi-disk crash consistency / ZRS snapshots. One-Way Lock-in: cannot edit Enhanced -> Standard; must Stop backup -> Delete data (bypassing 14d Soft Delete) -> Re-protect.
+- 4 VM Restore Modes & DR: File Recovery (ILR) downloads .exe/.sh iSCSI script (12h validity, zero downtime); Replace Existing Disks keeps exact VM ID, Private IP & MAC; Create New = fastest turnkey replacement (minimizes downtime); Restore Disks outputs VHD + ARM JSON for custom NIC/VNet rebuilds. Cross-Region Restore (CRR) requires GRS vault + CRR checkbox. Why ASR if Storage has GRS? Managed Disks only support LRS/ZRS -- ASR is required for cross-region VM replication/failover!
+
+### 11. [D5 Monitoring & Network Watcher] Diagnostics, AMA/DCR XPath, AMPLS, Alerts, Throttles & Watcher
+- Diagnostic Settings (Max 5/resource, 4 Destinations): Log Analytics Workspace (LAW) (KQL/Workbooks/Log Alerts), Storage Account (1–7yr cheap cold audit .json archive), Event Hub (real-time Splunk/Datadog SIEM), Partner Solution. Retention: Platform Metrics 93d (30d chart); Fired Alerts 30d; LAW default 30d (AzureActivity 90d), interactive max 730d (2 yr), archive max 12 yr.
+- Platform vs. Guest OS Metrics & DCR XPath: Platform Metrics (Host CPU, Net In/Out, Disk IOPS) = zero setup, free. Guest OS Metrics (Available Memory %, Free C:\) & Windows Event/IIS Logs require AMA + DCR (MMA retired Aug 2024; on-prem requires Azure Arc). XPath queries filter Windows logs pre-ingestion in DCR to cut cost; KQL queries post-ingestion in LAW. AMPLS + DCE: groups LAW/App Insights behind a Private Endpoint + privatelink.monitor.azure.com DNS for zero-internet log ingestion.
+- Alerts, Action Groups, Alert Processing & Exact Throttles: Alert Condition (Fired/Resolved, system) vs. User Response (New <-> Acknowledged <-> Closed transitions ANY direction!). Activity Log = event-driven stateless control-plane (RG + Resource scopes both fire; default-activitylogalerts RG name does NOT restrict an Action Group!). Metric = 1-min+ (Stateful resolves after 3 clean checks; Stateless fires every tick). Log Search = KQL on LAW. Throttles (1/min = 60/hr math): Email = 100/hr (all 60 sent); SMS & Voice = 1 per 5 min (= 12/hr max); Push = 10/AG; max 5 AGs/rule; Active rules/sub = 5,000 Metric, 5,000 Log Search (100 @ 1m), 100 Activity Log, 1,000 Alert Processing Rules (suppress during maintenance or dynamically add AGs).
+- Network Watcher Tool Disambiguation: Connection Troubleshoot = one-time test vs. Connection Monitor = 24/7 latency/loss + alerting (needs LAW + AzureNetworkWatcherExtension; NO packet payload capture!). IP Flow Verify = NSG Allow/Deny check; Next Hop = Effective Route check; Packet Capture = raw .cap payloads (Standard max 18,000s = 5h / 1–4 GB; Continuous ring buffer 7d); Traffic Analytics = NSG/VNet Flow Logs in Storage Account + LAW (~hourly; NO Sentinel/Workbooks needed!).
+
+### 12. [Cross-Domain Boundaries & Exam UI] Same-RG / Same-Sub Traps, Unmovable List & Case Studies
+- 4 Strict "Same Resource Group" Traps: (1) Azure Firewall <-> Parent VNet (AzureFirewallSubnet), (2) Azure Bastion <-> Parent VNet (AzureBastionSubnet), (3) VM <-> Availability Set (must join at VM creation), (4) Moving a Web App between App Service Plans (Original RG + Region + OS webspace lock!). Contrast (Same Region OK across different RGs): VM/NIC/Disk/PIP, VPN Gateway <-> VNet, App Gateway <-> VNet/Backends, RSV <-> VM Backup.
+- "Same Subscription" & Unmovable Resources: Everything plugging into VM hardware/network plane (VM + NIC + Disk + AvSet + PIP + LB + Bastion + FW) = Same Subscription. Cross-Subscription allowed: VNet Peering (+ cross-tenant), VNet-to-VNet VPN (+ cross-tenant), Private Endpoints, RSV Backup. Cannot Move Across RGs at All: Azure Firewall, Azure Bastion (also blocks moving its VNet!), ASE. Restricted Moves: VNets need peerings deleted first; App Service + Plan must move together from original creation RG; Storage/Key Vault/RSV stay in same Region.
+- Test-Day Case Studies & Exam UI Rules: Zero essay typing -- code questions use embedded dropdowns. Inside a Case Study (4–6Q), you can review freely; once Submit Section is clicked, it locks permanently! Method: Read Question on the right FIRST, then scan Requirements / Existing Environment tabs on left; never keyword-speedrun past the last-line constraint or assume subnets have default NSGs!
+
+---
+## Part 2: All 171 Logged Exam Errors by Domain (Alan PT01/PT02 + TD + Shireen PT01/PT03/PT04/PT05/PT06)
+
+### Domain 1: Manage Azure Identities & Governance (49 rules)
+- **[TD / Baseline] Azure Policy Enforcement & Region Restrictions**  
+  - *Trap:* Assumed resources deploy to default eastus if not explicitly specified.  
+  - *Rule:* Azure Policy Deny action blocks ARM deployment at template validation before any cost or provisioning occurs.
+- **[TD / Baseline] Control Plane vs Data Plane RBAC**  
+  - *Trap:* Assumed Subscription Owner has full access to everything inside the subscription including data.  
+  - *Rule:* Subscription Owner/Contributor cannot read/write blob data without Storage Blob Data [Role] or Access Keys.
+- **[TD Sampler] Resource Group Deployments vs. Properties Blade (TD Sampler Q6)**  
+  - *Trap:* Assumed Azure Portal Properties functions like file properties in an OS (showing creation date, modification history, and deployment timestamps).  
+  - *Rule:* ARM template history, inputs, outputs, and deployment timestamps = Always the Deployments blade under the Resource Group (never Properties).
+- **[TD Sampler] Entra ID Custom Domain Verification DNS Records (TD Timed Q5)**  
+  - *Trap:* Memorizing only TXT records for domain verification and getting stumped when TXT is missing from the options.  
+  - *Rule:* Entra ID Custom Domain verification DNS record = TXT (primary) or MX (fallback). Never A, CNAME, or SOA.
+- **[Alan PT01] ARM Template Deployment Mode Parameter (AR PT01 Q36)**  
+  - *Trap:* Selected --deployment-mode, -DeploymentMode, --type, or --strategy.  
+  - *Rule:* ARM deployment mode parameter = --mode (CLI) or -Mode (PowerShell). Values: Incremental (default) or Complete.
+- **[Alan PT01] Azure ABAC Supported Blob Storage Data-Plane Roles (AR PT01 Q47)**  
+  - *Trap:* Assumed all storage roles containing "Blob" support ABAC, including Storage Blob Delegator, or assumed control-plane roles (Owner/Contributor) support blob ABAC conditions.  
+  - *Rule:* Azure Blob ABAC conditions = Supported ONLY on Storage Blob Data Reader, Contributor, and Owner. NEVER Storage Blob Delegator.
+- **[Alan PT01] Deleting Entra ID User with Group-Assigned Licenses (AR PT01 Q50)**  
+  - *Trap:* Assumed an active group-assigned license locks the user account against deletion, believing the administrator must first remove the user from the group or unassign the license.  
+  - *Rule:* Entra ID User with group-assigned licenses = Can be deleted directly. Group licenses do NOT prevent user deletion.
+- **[Alan PT01] Deleting Entra ID Security Group with Directly Assigned Licenses (AR PT01 Q51)**  
+  - *Trap:* Assumed security groups can be deleted freely like users, expecting Azure to automatically unbind and release licenses upon group deletion.  
+  - *Rule:* User with group license = Can delete immediately. Group with assigned license = CANNOT delete until licenses are unassigned first.
+- **[Alan PT01] Cross-Subscription VM Move: Dependent Resource Bundling (AR PT01 Q56)**  
+  - *Trap:* Assumed you can move the VM compute resource independently and leave attached disks, NICs, public IPs, or NSGs behind in the source subscription.  
+  - *Rule:* Move VM across subscriptions = VM + Disks + NICs + Public IPs + NSGs MUST all move together in a single batch.
+- **[Alan PT01] Resource Locks vs. Moving Resources (AR PT01 Q57 — Official Spec vs. Author Defect)**  
+  - *Rule:* CanNotDelete lock = Allows moving. ReadOnly lock on Resource or RG = BLOCKS moving (must remove lock first).
+- **[Alan PT01] IIS Guest Log Collection via AMA & RBAC Boundaries (AR PT01 Q65)**  
+  - *Trap:* Assumed the VM (or its managed identity) requires the "Virtual Machine Contributor" or "Contributor" role on the Log Analytics workspace to send log data, or attempted to use legacy diagnostics extensions (WAD/MMA).  
+  - *Rule:* VM Guest IIS logs = Azure Monitor Agent (AMA) + Data Collection Rule (DCR) → Log Analytics → KQL Log Search Alert. VM NEVER needs VM Contributor on the workspace.
+- **[Alan PT01] [Master Synthesis: All Domains] The Azure Region, Resource Group & Cross-Resource Placement Matrix**  
+  - *Trap:* Conflating administrative boundaries (Management Groups, Subscriptions, Resource Groups) with physical/routing boundaries (Regions, Availability Zones, Virtual Networks). * Assuming that a Resource Group's location restricts where resources inside it can be deployed. * Assuming that a ReadOnly lock allows moving a resource to another Resource Group (or assuming a CanNotDelete lock blocks moving). * Assuming that NSGs, ASGs, or Recovery Services Vaults can operate across regions or cross-VNet without restriction.  
+  - *Rule:* RG location never limits resource region. VM + NIC + Disks = Same Region. VMSS Flexible Attach = Same Region + Same RG. ReadOnly Lock = BLOCKS move. CanNotDelete Lock = Allows move. Backup Vault = Same Region. Log Analytics = Any Region.
+- **[Alan PT02] Azure Disk Encryption (ADE) Key Vault Prerequisites (AR PT02 Q4)**  
+  - *Trap:* User recognized the region/subscription colocation and soft delete / purge protection requirements, but failed to select the access policy flag enabling Azure Disk Encryption for volume encryption.  
+  - *Rule:* ADE Key Vault Prerequisites = Same Region + Same Subscription + Soft Delete & Purge Protection + 'Azure Disk Encryption for volume encryption' flag enabled.
+- **[Alan PT02] Azure Disk Backup Configuration & RBAC Roles (AR PT02 Q54)**  
+  - *Trap:* User selected installing the MARS (Microsoft Azure Recovery Services) agent inside the VM, confusing guest-level OS file backup with cloud-native managed disk block backup.  
+  - *Rule:* Azure Disk Backup = Backup Vault (Agentless). Vault Managed Identity needs Disk Backup Reader on Source Disk + Disk Snapshot Contributor on Target RG.
+- **[Alan PT02] Moving Resources into a Target Resource Group with ReadOnly Lock (AR PT02 Q57)**  
+  - *Trap:* User answered "Yes", assuming locks only prevent changes to existing resources inside the target group, or confusing CanNotDelete with ReadOnly.  
+  - *Rule:* ReadOnly lock on source RG OR destination RG = BLOCKS resource moves. CanNotDelete lock = Allows resource moves.
+- **[Alan PT02] RBAC Role Assignment Conditions with Boolean Disjunction (SK PT01 Q4)**  
+  - *Trap:* User assumed file1.dat is blocked because its path does not contain '2', failing to apply boolean OR short-circuit logic or confusing the condition as requiring both criteria.  
+  - *Rule:* In Azure RBAC conditions with OR, if an action satisfies NOT Write, ALL read operations evaluate to TRUE regardless of path or attribute tags.
+- **[Alan PT02] VM Contributor Role Scope vs Disk Snapshots (SK PT01 Q10)**  
+  - *Trap:* User assumed Virtual Machine Contributor provides end-to-end management over all compute-related artifacts, including disk snapshots.  
+  - *Rule:* Virtual Machine Contributor CANNOT create or manage disk snapshots — snapshots require Disk Snapshot Contributor, Contributor, or custom role.
+- **[Alan PT02] ACR Deployment Failure Resolution: ACR Tasks vs Container Pull Identity (SK PT01 Q17)**  
+  - *Trap:* User assumed ACR-Tasks-Network is an internal platform network identity responsible for cross-service image delivery or pulling within Azure.  
+  - *Rule:* Assigning AcrPull to ACR-Tasks NEVER resolves external compute pull failures. AcrPull must be assigned to the compute resource's Managed Identity (or use Admin credentials / SPN).
+- **[Alan PT02] Storage Account Contributor Key Management Capabilities (SK PT01 Q21)**  
+  - *Trap:* User answered "No" because Storage Account Key Operator Service Role is the dedicated role for key regeneration, assuming Storage Account Contributor cannot manage keys.  
+  - *Rule:* Unless 'least privilege' is explicitly required, Storage Account Contributor CAN list and regenerate storage keys. Capability != Least Privilege.
+- **[Alan PT02] Group-Based Licensing Requirements in Microsoft Entra ID (SK PT01 Q38)**  
+  - *Trap:* User assumed group-based licensing is available across all Microsoft Entra ID tiers, including the Free tier.  
+  - *Rule:* Entra ID Free tier CANNOT assign licenses to groups. Group-based licensing strictly requires Entra ID P1 or P2. Free tier = Direct user assignment only.
+- **[Alan PT02] SSPR Target Assignment Scopes in Microsoft Entra ID (SK PT01 Q39)**  
+  - *Trap:* User assumed SSPR can be targeted directly to individual user accounts (UserA) or that M365 groups cannot be used for SSPR pilot scoping.  
+  - *Rule:* SSPR 'Selected' scope can ONLY target Groups (Security or M365 groups). You can NEVER target individual users directly.
+- **[Alan PT02] Cross-Region Key Vault Secret Access (SK PT01 Q42)**  
+  - *Trap:* User assumed Key Vault secret access cannot cross Azure regional boundaries or requires co-location within the same region.  
+  - *Rule:* Key Vault has NO regional or resource group boundaries. Any compute resource can retrieve secrets from ANY Key Vault across regions/RGs via Entra ID RBAC.
+- **[Alan PT02] Custom Security Attributes Object Target Limits (SK PT01 Q49/Q51)**  
+  - *Trap:* User assumed Custom Security Attributes can be applied to Groups, or that Global Administrator privileges can bypass target object limitations.  
+  - *Rule:* Custom Security Attributes CANNOT be assigned to Groups. Supported targets are strictly: Users, Service Principals, and Managed Identities.
+- **[Alan PT02] Azure Disk Encryption KEK Requirements & PowerShell Cmdlet (SK PT01 Q52)**  
+  - *Trap:* User selected Key2 (EC) and cmdlet Set-AzDiskEncryptionKey, unaware of ADE's strict RSA requirement and official cmdlet naming.  
+  - *Rule:* Azure Disk Encryption (ADE) KEK = RSA ONLY (2048/3072/4096, never EC) + cmdlet Set-AzVMDiskEncryptionExtension.
+- **[Alan PT02] Immutable Blob Storage Policy Limits per Container (SK PT01 Q55)**  
+  - *Trap:* User answered "0", assuming that an active Legal Hold blocks adding further immutability policies, or conflating the limit with stored access policies.  
+  - *Rule:* Container Immutability Limit = Exactly 2 policies total (1 Legal Hold + 1 Time-Based Retention policy). If 1 exists, 1 remains.
+- **[Alan PT02] RBAC Additive Permissions Across Scopes (SK PT01 Q64)**  
+  - *Trap:* User answered "False", believing that having Reader at the Subscription level restricts permissions below it, or that holding Contributor on an NSG limits storage permissions.  
+  - *Rule:* Azure RBAC is strictly additive. Roles at child scopes (RG) ADD to parent roles (Subscription). Storage Account Contributor at RG = CAN deploy storage accounts in that RG.
+- **[Alan PT02] Custom Security Attribute Assignment Targets (SK PT01 Q72)**  
+  - *Trap:* User assumed Security Groups are valid recipients of custom security attributes.  
+  - *Rule:* Custom Security Attributes targets = Users & Service Principals (Enterprise Apps / Managed Identities) ONLY. Never Groups.
+- **[Alan PT02] Least Privilege for Reading All Storage Data Types (SK PT01 Q73)**  
+  - *Trap:* User selected Storage Blob Data Reader, overlooking that the requirement spans all four storage services, not just Blob containers.  
+  - *Rule:* View data across ALL storage account services (Blobs + Files + Queues + Tables) with least privilege = Reader and Data Access.
+- **[Alan PT02] Storage Services Supporting RBAC Role Assignment Conditions (SK PT01 Q76)**  
+  - *Trap:* User selected "containers only", assuming ABAC conditions are strictly limited to Blob storage.  
+  - *Rule:* Azure Storage RBAC Conditions (ABAC) support = Containers (Blobs) AND Queues. Never Files or Tables.
+- **[Shireen PT03 (Q16)] Tenant SSPR Configuration Administrative Roles**  
+  - *Trap:* Assuming Authentication Administrator can configure SSPR. Auth Admin can reset non-admin passwords, but lacks rights to toggle or configure tenant SSPR policies.  
+  - *Rule:* Tenant SSPR Configuration = Global Admin OR Authentication Policy Admin ONLY. [Ans: AdminA and AdminB only]
+- **[Shireen PT03 (Q17)] SSPR Target Group Support Boundaries (Mail-Enabled Security Exclusion)**  
+  - *Trap:* Group-based licensing supports mail-enabled security groups, but SSPR explicitly excludes them! Do not confuse the two matrices.  
+  - *Rule:* SSPR Group Scoping: Security Groups & M365 Groups YES. Mail-Enabled Security Groups NO. [Ans: SecGroup or M365Group only]
+- **[Shireen PT03 (Q45)] Azure Monitor Network Insights vs Network Watcher**  
+  - *Trap:* Selecting Network Watcher. Network Watcher provides tactical troubleshooting tools (IP Flow Verify, Next Hop, Packet Capture), but Azure Monitor Network Insights provides enterprise topology dashboards and ExpressRoute circuit telemetry.  
+  - *Rule:* Use Azure Monitor Network Insights for topology maps and ExpressRoute circuit metrics. [Ans: Azure Monitor Network Insights]
+- **[Shireen PT03 (Q48)] Azure Policy Effect append on Resource Group Tags**  
+  - *Trap:* Candidates assume assigning a policy at the subscription level automatically modifies the tags of existing resource groups. It does not! Resource policies target resource instances, not RG metadata.  
+  - *Rule:* Resource-scoped append tag policies do NOT add tags to Resource Groups. [Ans: "tag1" : "value1" only]
+- **[Shireen PT03 (Q53)] Custom RBAC Static Private IP Assignment on NIC**  
+  - *Trap:* Candidates think assigning a static IP requires Virtual Network permissions (Microsoft.Network/virtualNetworks/*). When the NIC already belongs to the subnet, modifying its private IP setting is strictly an operation on the network interface!  
+  - *Rule:* Static Private IP allocation on an existing NIC is governed by Microsoft.Network/networkInterfaces/*. [Ans: True]
+- **[Shireen PT03 (Q57)] Azure Policy Exclusions Scope Hierarchy**  
+  - *Trap:* Candidates include Tenant Root Group in exclusions. You cannot exclude a parent scope from a policy assigned to a child scope!  
+  - *Rule:* Exclusions MUST be at or below the assignment scope. Tenant Root Group cannot be excluded from a child Management Group policy. [Ans: ManagementGroup1, Subscription1, RG1, and VM1 only]
+- **[Shireen PT04 (Q15)] Enforcing Custom NSG Security Rules via Azure Policy**  
+  - *Trap:* Assuming Microsoft provides built-in policies for every conceivable port number. Custom requirements mandate Custom Policies.  
+  - *Rule:* Blocking specific custom ports across newly created NSGs requires a Custom Azure Policy. [Ans: No]
+- **[Shireen PT04 (Q20)] Viewing ARM Deployment History and Templates**  
+  - *Trap:* Looking at the VM1 blade. The VM blade offers "Export template" (which reverse-engineers current state), but historical deployment records live on the Resource Group.  
+  - *Rule:* View ARM deployment history and original templates in the Resource Group blade (RG1). [Ans: RG1]
+- **[Shireen PT04 (Q27)] SSPR Multi-Method Authentication Requirement**  
+  - *Trap:* Skimming past "Number of methods required to reset: 2" and seeing only "Number of security questions required: 3". Questions are 1 method category.  
+  - *Rule:* Security questions count as a single authentication method; multi-method SSPR requires a second distinct method. [Ans: False]
+- **[Shireen PT04 (Q29)] User Administrator Administrative Boundaries (SSPR Methods)**  
+  - *Trap:* Assuming User Administrator has full control over all password reset configurations.  
+  - *Rule:* Configuring tenant-wide SSPR security questions requires Global Admin or Authentication Admin; User Admin cannot. [Ans: False]
+- **[Shireen PT04 (Q31)] Resource Lock Eligible Scopes Hierarchy**  
+  - *Trap:* Assuming Management Groups can be locked. ARM resource locks operate exclusively at Subscription level and below.  
+  - *Rule:* Resource Locks can only be applied to Subscriptions, Resource Groups, and Resources (never Management Groups). [Ans: Sub1, RG1, and VM1 only]
+- **[Shireen PT04 (Q32)] Azure Tags Eligible Scopes Hierarchy**  
+  - *Trap:* Assuming Management Groups support Azure tagging. Resource tagging is an ARM feature for Subscriptions, RGs, and resources.  
+  - *Rule:* Tags can only be applied to Subscriptions, Resource Groups, and Resources (never Management Groups). [Ans: Sub1, RG1, and VM1 only]
+- **[Shireen PT04 (Q33)] RBAC Scope Inheritance — Subscription Owner Inherits VM**  
+  - *Trap:* Looking only at the exact line matching VM1 and forgetting that Subscription Owner inherits full ownership over all child resources.  
+  - *Rule:* Subscription Owners automatically inherit Owner permissions on all VMs within the subscription. [Ans: User1 and User3 are]
+- **[Shireen PT05 (Q63)] PowerShell ARM Deployment Parameter for Target Resource Group**  
+  - *Trap:* Confusing -Name (deployment history job name) with -ResourceGroupName (target resource group).  
+  - *Rule:* New-AzResourceGroupDeployment -ResourceGroupName <RG> -TemplateFile <file> -Mode Complete. [Ans: -ResourceGroupName]
+- **[Shireen PT05 (Q81)] Entra ID SSPR Portal Settings — Enabling Scope & Minimum Security Questions**  
+  - *Trap:* Picking Registration (controls prompt-on-sign-in toggle) instead of Properties (controls Who is enabled).  
+  - *Rule:* SSPR Properties = All/Selected/None enablement; Authentication methods = # of methods & # of security questions; Registration = prompt users at sign-in. [Ans: Properties + Authentication methods]
+- **[Shireen PT05 (Q82)] Preparing Azure Key Vault for Azure Disk Encryption (ADE) with KEK**  
+  - *Trap:* Picking Azure Virtual machines for deployment (ARM template secret fetching) instead of Azure Disk Encryption for volume encryption.  
+  - *Rule:* ADE Key Vault prep: Create a KEY (for KEK) + check "Azure Disk Encryption for volume encryption" (NOT "ARM template deployment"). [Ans: Create a new key. + Select Azure Disk Encryption for volume encryption.]
+- **[Shireen PT05 (Q88)] Azure Files AD DS Authentication — Computer Accounts Cannot Receive Azure RBAC Roles**  
+  - *Trap:* Seeing Active Directory integration (directoryServiceOptions: "AD") and assuming AD computer objects work in Azure RBAC.  
+  - *Rule:* AD Computer accounts CANNOT hold Azure RBAC roles! Use Default Share-Level Permission + Windows ACLs for AD computer access to Azure Files. [Ans: False]
+- **[Shireen PT06 (Q1)] Multi-User Authorization (MUA) Prerequisite Resource — Resource Guard**  
+  - *Trap:* Picking Managed Identity or Administrative Unit instead of the dedicated Resource Guard authorization proxy.  
+  - *Rule:* Backup Vault / RSV Multi-User Authorization (MUA) ALWAYS requires a Resource Guard first. [Ans: a resource guard]
+- **[Shireen PT06 (Q3)] Classic Co-Administrator Role Assignment Scope (Subscription Only)**  
+  - *Trap:* Thinking Co-administrator behaves like modern Azure RBAC Owner and can be scoped to Management Groups or Resource Groups.  
+  - *Rule:* Co-administrator -> Subscription ONLY (never MG/RG/VM). [Ans: Sub1]
+- **[Shireen PT06 (Q39)] Entra ID Default User Role Permissions — Block App Registration & Admin Portal UI**  
+  - *Trap:* Picking Setting 3 (Users can create security groups) instead of Setting 1 (App registration creates service principals).  
+  - *Rule:* Service Principal creation = "Users can register applications"; UI block keeping PS/Graph = "Restrict access to Microsoft Entra admin center". [Ans: 1 + 5]
+
+### Domain 2: Implement & Manage Storage (39 rules)
+- **[TD / Baseline] Secondary Region Read Access Without Failover (Q12)**  
+  - *Trap:* Assumed standard GRS makes secondary copy available automatically during a read request.  
+  - *Rule:* Secondary read access without failover = Always RA-GRS / RA-GZRS.
+- **[TD / Baseline] Uploading On-Premises VHD Disks to Azure (Q22)**  
+  - *Trap:* Selected Add-AzImage or assumed disks are uploaded as Block Blobs.  
+  - *Rule:* Upload on-prem .vhd to Azure = Always Add-AzVhd (Page Blob, 512-byte boundary).
+- **[TD / Baseline] Storage Firewalls & Dynamic Client IPs**  
+  - *Trap:* Assumed a single whitelisted IP remains valid permanently.  
+  - *Rule:* Storage Account Firewall 403 on known network = Check dynamic ISP IP rotation or missing VNet Service Endpoint.
+- **[TD / Baseline] Blob Container Leases (Error 412 Precondition Failed)**  
+  - *Trap:* Assumed Subscription Owner can immediately overwrite or delete a leased container.  
+  - *Rule:* HTTP 412 on Storage Blob / Container = Active lease lock. Must break lease.
+- **[TD Sampler] AzCopy CLI Syntax & Recursive Directory Migration (TD Sampler Q7)**  
+  - *Trap:* Mixing up the parameter order of source vs. destination, forgetting the directory recursion flag, or confusing AzCopy with Azure CLI az storage blob copy.  
+  - *Rule:* Upload local folder + subfolders to Azure Blob = azcopy copy <LocalPath> <BlobURL> --recursive.
+- **[Alan PT01] Customer-Managed Keys (CMK) Key Types & Azure Key Vault (AR PT01 Q6)**  
+  - *Trap:* Assumed Azure Storage CMK supports symmetric keys (such as AES-256) since data at rest is encrypted with AES-256, or assumed Elliptic Curve (EC) keys can be used for key wrapping.  
+  - *Rule:* Azure Storage CMK in Key Vault = RSA 2048, 3072, or 4096 only. Never symmetric (AES) and never EC.
+- **[Alan PT01] Blob Lifecycle Management JSON Path Filtering (AR PT01 Q8)**  
+  - *Trap:* Looking for blobIndex or blobIndexMatch to filter virtual directory paths, or assuming folder path matching uses regex or pathMatch.  
+  - *Rule:* Lifecycle rule folder/path filter = prefixMatch: [\"data/code\"]. Blob Index Tags = blobIndexMatch.
+- **[Alan PT01] Stored Access Policies Maximum Limit per Container (AR PT01 Q63)**  
+  - *Trap:* Guessing 10, 20, 50, or assuming there is no limit on the number of stored access policies.  
+  - *Rule:* Maximum Stored Access Policies on a blob container / file share / queue / table = Exactly 5.
+- **[Alan PT02] Blob Lifecycle Rule Target: Base Blobs vs. Versions (AR PT02 Q5)**  
+  - *Trap:* User selected "Yes", assuming "version" actions apply broadly to all blobs or that the active current blob is treated as a version.  
+  - *Rule:* Lifecycle rule JSON: Actions on version ONLY affect historical non-current versions. Transitioning active blobs requires an explicit baseBlob action block.
+- **[Alan PT02] Azure Files Tier Selection: Premium vs. Standard for Write-Intensive SMB (AR PT02 Q10)**  
+  - *Trap:* User selected Standard Azure Files (Transaction Optimized tier), assuming transaction optimization solves high-frequency write operations, overlooking underlying physical HDD latency limitations.  
+  - *Rule:* Write-intensive + low latency / high IOPS SMB = Azure Files Premium (FileStorage SSD). Transaction Optimized = Standard HDD billing structure only.
+- **[Alan PT02] Storage Account Types Supporting Lifecycle Management Policies (AR PT02 Q12)**  
+  - *Trap:* User selected "All storage accounts", assuming lifecycle management is an account-agnostic control plane feature available across all storage resource types.  
+  - *Rule:* Blob Lifecycle Management = GPv2, BlobStorage, BlockBlobStorage. NEVER FileStorage (filestore) or GPv1.
+- **[Alan PT02] Azure Files Backup Frequency in Recovery Services Vault (AR PT02 Q62)**  
+  - *Trap:* User selected "Daily every 12 hours" or assumed standard VM backup limits (once per day) apply equally to Azure Files.  
+  - *Rule:* Azure Files Share Backup = Multiple backups per day (up to every 4 hours via hourly policy). VM Standard Policy = Once daily only.
+- **[Alan PT02] Azure Files Maximum Backup Frequency (SK PT01 Q48)**  
+  - *Trap:* User selected "Every 4 hours", confusing common portal dropdown defaults with the maximum platform limit (up to 24 snapshots per day = every 1 hour).  
+  - *Rule:* Maximum Azure Files Backup Frequency = Every 1 hour (up to 24 backups/day). Standard VM = 1/day; Blob Vaulted = 1/day.
+- **[Alan PT02] Azure Storage Encryption Scopes Resource Scope (SK PT01 Q61)**  
+  - *Trap:* User assumed Storage Encryption Scopes apply across all four Azure Storage sub-services (Blobs, Files, Queues, Tables) uniformly.  
+  - *Rule:* Azure Storage Encryption Scopes = BLOB STORAGE ONLY (Containers & Blobs). Never Azure Files, Queues, or Tables.
+- **[Shireen PT03 (Q24)] SMB Protocol net use SAS Incompatibility (Azure Files)**  
+  - *Trap:* Because SAS tokens work seamlessly with Azure Files REST API, Storage Explorer, and AzCopy, candidates falsely assume they work with SMB net use. They DO NOT! SMB requires the Storage Account Key.  
+  - *Rule:* SMB net use / mount CANNOT use SAS tokens! It ONLY accepts Storage Account Keys or AD DS Kerberos. [Ans: will have no access]
+- **[Shireen PT03 (Q29)] App Service Native Backup Storage Architecture**  
+  - *Trap:* Instinctively selecting Recovery Services Vault or Backup Vault. App Service backups write .zip snapshots directly to an Azure Storage blob container.  
+  - *Rule:* App Service native backups require an Azure Storage account, NOT a backup vault. [Ans: An Azure Storage account]
+- **[Shireen PT03 (Q30)] App Service Backup Directory Exclusion via _backup.filter**  
+  - *Trap:* Attempting to configure exclusions in the Azure portal backup GUI (no such GUI option exists) or application settings.  
+  - *Rule:* Exclude directories from App Service backups by creating a _backup.filter file in the web app root. [Ans: A _backup.filter file]
+- **[Shireen PT03 (Q34)] Persistent File Storage for Azure Container Instances (ACI)**  
+  - *Trap:* Selecting Azure Blob Storage because it is common for unstructured data. ACI does NOT support mounting blob containers as filesystem volumes natively.  
+  - *Rule:* ACI mounts persistent volumes using Azure Files (SMB). [Ans: Azure Files]
+- **[Shireen PT03 (Q61)] Storage Lifecycle Management Supported Account Types**  
+  - *Trap:* Candidates falsely believe that Premium BlockBlobStorage accounts or legacy BlobStorage accounts do not support lifecycle policies. They all support lifecycle rules (note: Premium block blobs support delete/snapshot rules, though not tiering to cool/archive).  
+  - *Rule:* Lifecycle management is supported on StorageV2, BlobStorage, and BlockBlobStorage (all three!). [Ans: storage1, storage2, and storage3]
+- **[Shireen PT03 (Q62)] Storage Accounts Supporting the Archive Access Tier**  
+  - *Trap:* Candidates think ZRS or GZRS can tier to Archive. Microsoft Azure Storage does NOT support Archive tier in any ZRS or GZRS configuration! Only LRS, GRS, and RA-GRS can use Archive.  
+  - *Rule:* Archive tier is ONLY supported on LRS, GRS, and RA-GRS. ZRS and GZRS do NOT support Archive! [Ans: storage2 only]
+- **[Shireen PT03 (Q63)] AzCopy v10 Supported Storage Services**  
+  - *Trap:* Assuming AzCopy is a universal tool for all 4 storage services. Tables and Queues are structured messaging/NoSQL data and cannot be transferred with AzCopy.  
+  - *Rule:* AzCopy v10 supports Blob storage and File storage only. [Ans: blob storage and file storage only]
+- **[Shireen PT03 (Q88)] Azure Site Recovery (ASR) Test Failover Subnet Fallback Logic**  
+  - *Trap:* Candidates guess SubnetA (thinking "Subnet" is closest to "Subnet2") or RecoverySubnetB (thinking "Recovery" is a reserved name). ASR uses strict alphabetical sorting on target subnet names!  
+  - *Rule:* ASR Test Failover Subnet Fallback = First subnet in alphabetical order. [Ans: DemoSubnet1]
+- **[Shireen PT04 (Q57)] Host Caching Configuration to Prevent Data Loss on Host Crash**  
+  - *Trap:* Recommending Read/Write caching. Read/Write caching introduces severe data loss risk during unexpected host hardware failures!  
+  - *Rule:* To prevent data loss on host crash, avoid Read/Write caching; use Read-only caching. [Ans: Read-only]
+- **[Shireen PT04 (Q73)] Storage Access Tier Early Deletion Penalty: Cool Tier (30 Days)**  
+  - *Trap:* Assuming moving a blob to Archive is free of early deletion charges. Tier transitions before 30 days trigger early deletion fees!  
+  - *Rule:* Moving a blob out of the Cool tier before 30 days triggers a prorated early deletion charge. [Ans: True]
+- **[Shireen PT05 (Q14)] Azure Storage Locally-Redundant Storage (LRS) Minimum Copy Count**  
+  - *Trap:* Guessing 2 copies instead of Azure's minimum 3 synchronous replicas.  
+  - *Rule:* LRS = 3 copies (1 DC, 11 9s); ZRS = 3 copies (3 AZs, 12 9s); GRS & GZRS = 6 copies total (16 9s). [Ans: 3]
+- **[Shireen PT05 (Q29)] AzCopy Blob-to-File-Share Source Authentication (SAS Required)**  
+  - *Trap:* Selecting OAuth/Entra ID because storage1 has Microsoft Entra auth enabled and hosts blobs.  
+  - *Rule:* AzCopy Blob -> File Share server-side transfer: use SAS tokens on BOTH source blob container and destination file share. [Ans: A shared access signature (SAS) token]
+- **[Shireen PT05 (Q30)] AzCopy Azure File Share Destination Authentication (SAS Required)**  
+  - *Trap:* Picking Anonymous or thinking Entra ID covers share-to-blob/blob-to-share AzCopy operations.  
+  - *Rule:* Azure Files in AZ-104 AzCopy scenarios -> SAS token (never Anonymous, never Account Key, OAuth only works Blob<->Blob). [Ans: A shared access signature (SAS) token]
+- **[Shireen PT05 (Q42)] Azure Storage Encryption Scopes — Supported Services**  
+  - *Trap:* Assuming Encryption Scopes apply account-wide to File shares, Tables, and Queues.  
+  - *Rule:* Encryption Scopes = Containers & Blobs ONLY. Azure Files, Tables, Queues use account-level encryption only. [Ans: containers only]
+- **[Shireen PT05 (Q47)] Bluerock Case Study — Accounts Supporting "designs" (Cool Tier Blob Container)**  
+  - *Trap:* Thinking Bluerock required designs (blob container) and teamshare (file share) inside the SAME storage account.  
+  - *Rule:* designs (Blob + Cool) = acctB (StorageV2) & acctC (BlobStorage). GPv1 (acctA) has NO tiers; FileStorage (acctD) has NO blobs. [Ans: acctB and acctC only]
+- **[Shireen PT05 (Q51)] Bluerock Case Study — Object Replication Destination Storage Account for acctE**  
+  - *Trap:* Picking acctC (BlobStorage) because the feature replicates blobs.  
+  - *Rule:* Object Replication requires GPv2 (StorageV2) or BlockBlobStorage on BOTH ends (+ Versioning on both + Change Feed on source). Legacy BlobStorage does NOT support it! [Ans: acctB]
+- **[Shireen PT05 (Q68)] ARM Storage Template Reading — Standard_LRS Location & Replication**  
+  - *Trap:* Seeing backup/protection properties (point-in-time restore, change feed, versioning) and missing that sku = Standard_LRS.  
+  - *Rule:* Read the sku.name and location fields first in storage ARM templates: Standard_LRS = 3 copies inside that single region. [Ans: True]
+- **[Shireen PT06 (Q8)] Assigning Storage File Data SMB Share Contributor to a Cloud Entra User**  
+  - *Trap:* Picking "Enable identity-based data access" (needed only for AD DS / Entra Kerberos / Entra DS SMB mounting) instead of IAM role assignment first.  
+  - *Rule:* Assigning Azure RBAC roles on a specific share -> Access control (IAM) on share1 first. [Ans: Configure Access control (IAM) for share1.]
+- **[Shireen PT06 (Q9)] Minimizing Storage Egress Networking Costs via Routing Preference**  
+  - *Trap:* Changing Performance (Standard vs Premium storage IOPS) thinking it lowers WAN networking/egress charges.  
+  - *Rule:* Lower storage egress network cost -> change Default routing tier from Microsoft network to Internet routing. [Ans: Default routing tier]
+- **[Shireen PT06 (Q10)] Storage Account Settings Modifiable After Creation (Encryption Type)**  
+  - *Trap:* Assuming Infrastructure Encryption (2x encryption) can be toggled on after provisioning.  
+  - *Rule:* Infrastructure encryption = creation-only! Encryption type (MMK <-> CMK) = changeable post-creation. [Ans: Encryption type]
+- **[Shireen PT06 (Q38)] Global Administrator Role vs Azure Files Data-Plane Access**  
+  - *Trap:* Assuming Microsoft Entra ID Global Administrator automatically grants data-plane permissions to all Azure File shares.  
+  - *Rule:* Global Admin != Azure Storage data access! Explicit data-plane RBAC roles are always required. [Ans: False]
+- **[Shireen PT06 (Q41)] Service SAS Invalidation When Storage Account Key Access Is Disabled**  
+  - *Trap:* Thinking a Service SAS with full permissions still works when Allow storage account key access is Disabled.  
+  - *Rule:* Storage Key Access = Disabled breaks Service SAS & Account SAS! Only User Delegation SAS (Entra ID) still works. [Ans: False]
+- **[Shireen PT06 (Q42)] Account SAS Invalidation When Storage Account Key Access Is Disabled**  
+  - *Trap:* Thinking Account SAS applies to share1 independently of storage account key status.  
+  - *Rule:* Account SAS relies on the Storage Account Key -> Blocked whenever Shared Key access is Disabled. [Ans: False]
+- **[Shireen PT06 (Q51)] Storage Account RBAC: Reader (Management) + Storage Blob Data Contributor (Data)**  
+  - *Trap:* Thinking Reader + Blob Data Contributor lets User1 view Azure File shares or edit storage firewall.  
+  - *Rule:* Storage Blob Data Contributor = Blobs ONLY (no File shares, no Firewalls, no RBAC role assignments). [Ans: Upload blob data to storageacct1234. + View blob data in storageacct1234.]
+- **[Shireen PT06 (Q56)] Control-Plane Reader + Storage Account Level Public Access Flag vs Container Public Read**  
+  - *Trap:* Seeing "Allow Blob public access: Enabled" + Reader role and thinking User1 can read File1.  
+  - *Rule:* Account Reader != Data Read, and Account Public Access Enabled != Anonymous Container Access enabled by default. [Ans: False]
+
+### Domain 3: Deploy & Manage Compute Resources (27 rules)
+- **[TD / Baseline] Resizing VMs in an Availability Set (Q16)**  
+  - *Trap:* Assumed stopping only the target VM frees up cluster allocation resources.  
+  - *Rule:* AllocationFailed resizing an Availability Set VM = Deallocate ALL VMs in the set first.
+- **[TD / Baseline] Azure Virtual Machine Licensing & Azure Hybrid Benefit (AHB)**  
+  - *Trap:* Assuming all Linux distributions have zero software licensing costs, or assuming a Windows VM must be destroyed and redeployed from scratch to apply Azure Hybrid Benefit (AHB).  
+  - *Rule:* Azure Hybrid Benefit (AHB) = Eliminates OS license fees (runs at base Linux compute rate). Minimum 16 cores. Zero-downtime toggle via licenseType.
+- **[TD Sampler] App Service Deployment Slots & Scaling Dimensions (TD Sampler Q3)**  
+  - *Trap:* Confusing Scale Up (changing SKU tier / CPU / RAM / features) with Scale Out (adding more horizontal VM instances), or assuming deployment slots can be enabled on the Free tier.  
+  - *Rule:* App Service Staging Slots = Requires Standard (S1) tier or higher. Changing pricing tiers = Always 'Scale Up'.
+- **[TD Sampler] App Service OS Isolation & Multi-Runtime Plan Sizing (TD Timed Q2)**  
+  - *Trap:* Assuming each runtime stack requires its own dedicated plan (5 plans), or assuming all 5 runtimes can be mixed into a single plan (1 plan).  
+  - *Rule:* App Service Plan = 1 OS per plan. ASP.NET Framework requires Windows, Python/PHP requires Linux → Minimum 2 plans.
+- **[TD Sampler] Regional vCPU Quotas: Stopped (Deallocated) VMs Trap (TD Timed Q3)**  
+  - *Trap:* Assuming Stopped (Deallocated) releases the VM's vCPU quota allocation.  
+  - *Rule:* Stopped (Deallocated) VMs stop billing, but STILL CONSUME vCPU quota. Only deleting the VM frees quota.
+- **[Alan PT01] App Service Outbound Connectivity to Private VNet Resources (AR PT01 Q28)**  
+  - *Trap:* Selected Private Endpoint (Azure Private Link), confusing inbound access to the web app with outbound access from the web app.  
+  - *Rule:* App Service OUTBOUND to private VNet IP = Regional VNet Integration (delegated subnet). INBOUND to App Service via private IP = Private Endpoint.
+- **[Alan PT02] Serverless Windows Container Hosting Without Kubernetes (AR PT02 Q15)**  
+  - *Trap:* User selected Azure Web Apps for Containers ✅ and Azure Container Apps (ACA) ❌, assuming ACA provides serverless hosting for both Linux and Windows containers.  
+  - *Rule:* Windows containers without managing Kubernetes = Azure Container Instances (ACI) + Azure App Service (Web App for Containers). Azure Container Apps (ACA) = Linux ONLY.
+- **[Alan PT02] ACI Container Groups: Public Port Exposition vs. Shared Localhost (AR PT02 Q16)**  
+  - *Trap:* User selected that MySQL is reachable externally over port 3306, assuming container port declarations automatically open ports on the group's public IP.  
+  - *Rule:* ACI Container Group = Shared localhost (127.0.0.1) internally. External reachability requires explicit declaration in group-level ipAddress.ports.
+- **[Alan PT02] ACR Quick Authentication via Admin User for ACI (SK PT01 Q18)**  
+  - *Trap:* User answered "No" assuming enabling the Admin user is prohibited by security best practices or that ACI cannot authenticate using static registry keys.  
+  - *Rule:* On 'Does this meet the goal?' questions: Enabling ACR Admin User IS a functional solution for ACI/App Service image pull. Distinguish capability from least-privilege.
+- **[Alan PT02] Immediate VM Host Relocation for Scheduled Maintenance (SK PT01 Q27)**  
+  - *Trap:* User answered "No", assuming Redeploy is only used to recover frozen VMs or that moving hosts during scheduled maintenance requires manual reprovisioning.  
+  - *Rule:* Proactively avoid scheduled host maintenance or move off degraded hardware = Click 'Redeploy' on the VM.
+- **[Alan PT02] Azure Container Instance (ACI) CPU Resource Contention (SK PT01 Q31)**  
+  - *Trap:* User selected moving svc-worker to a separate container group, assuming multi-container groups cannot throttle CPU bursting without separating pods.  
+  - *Rule:* In ACI container groups: Removing/omitting resource limits restricts maximum container usage strictly to its resource request, eliminating burst contention.
+- **[Alan PT02] Azure App Service Key Vault Certificate Import Format (SK PT01 Q57)**  
+  - *Trap:* User assumed App Service supports importing both PEM and PKCS#12 certificates directly from Key Vault.  
+  - *Rule:* App Service TLS Certificate Import from Key Vault = Strictly PKCS#12 (.pfx) format. PEM format is unsupported for direct App Service KV import.
+- **[Shireen PT03 (Q18)] Azure Container Registry (ACR) Cryptographic Signing via Content Trust**  
+  - *Trap:* Selecting Customer-Managed Keys (CMK) or Connected Registry. CMK encrypts data at rest; Content Trust signs and verifies image tags.  
+  - *Rule:* Cryptographic image signing in ACR is achieved by enabling Content Trust. [Ans: Enable content trust.]
+- **[Shireen PT03 (Q68)] VMSS Software Bootstrapping via ARM Template & DSC**  
+  - *Trap:* Confusing DSC with Custom Script Extensions or guessing non-existent packaging cmdlets. Publish-AzVMDscConfiguration packages DSC scripts into .zip, uploads to storage, and generates the SAS URL for VMSS deployment.  
+  - *Rule:* Publish DSC configuration packages to Azure Storage using Publish-AzVMDscConfiguration. [Ans: a Desired State Configuration (DSC) extension + the Publish-AzVMDscConfiguration cmdlet]
+- **[Shireen PT03 (Q77)] App Service Plan Zone Redundancy Tier Requirements**  
+  - *Trap:* Assuming Standard S1 supports zone redundancy. Standard S1 supports multi-instance scale-out, but NOT Availability Zone redundancy!  
+  - *Rule:* App Service Zone Redundancy is restricted to Premium v2 and Premium v3 (min 3 instances). [Ans: ASP4 only]
+- **[Shireen PT04 (Q38)] Basic Load Balancer Backend Pool Single Availability Set Constraint**  
+  - *Trap:* Assuming Basic LB has the multi-availability set flexibility of Standard LB. Basic LB is strictly locked to one Availability Set!  
+  - *Rule:* VMs in a Basic Load Balancer backend pool MUST reside in the same Availability Set. [Ans: True]
+- **[Shireen PT04 (Q89)] PowerShell Cmdlet for Subscription-Level ARM Deployments**  
+  - *Trap:* Using New-AzResourceGroupDeployment. You cannot use a resource group deployment cmdlet when the template itself creates the resource group!  
+  - *Rule:* Deploy templates that create Resource Groups using the subscription-level cmdlet New-AzDeployment. [Ans: New-AzDeployment]
+- **[Shireen PT05 (Q6)] Azure Container Instances (ACI) ARM restartPolicy: OnFailure**  
+  - *Trap:* Thinking OnFailure requires manual action or full redeployment when a container crashes.  
+  - *Rule:* ACI restartPolicy: Always = restart even on exit 0; OnFailure = auto-restart only on crash/non-zero exit; Never = run once. [Ans: the container instance will restart automatically]
+- **[Shireen PT05 (Q18)] Container Services Supporting Built-In Demand-Based Autoscaling**  
+  - *Trap:* Assuming Azure Container Instances (ACI) has native autoscale rules like Kubernetes or App Service.  
+  - *Rule:* Built-in container autoscaling = Container Apps & App Service (and AKS), NEVER raw Azure Container Instances. [Ans: Azure Container Apps or Azure App Service only]
+- **[Shireen PT05 (Q72)] Subscription-Level ARM Deployment -Location vs Template Resource Location**  
+  - *Trap:* Thinking New-AzSubscriptionDeployment -Location westus forces deployed resource groups into West US.  
+  - *Rule:* Subscription/MG deployment -Location flag = deployment metadata region only! Actual resource region comes from "location" inside the template. [Ans: False]
+- **[Shireen PT05 (Q73)] High Availability During Planned Maintenance — 9 Needed, >= 8 Always Up**  
+  - *Trap:* Choosing a 10-UD / 1-Fault-Domain Availability Set over a 10-instance VMSS (5 FDs & 5 UDs by default).  
+  - *Rule:* VMSS default = 5 Update Domains (updated 1 at a time) & 5 Fault Domains. 10 VMs / 5 UDs = max 2 down during updates -> 8 always live! [Ans: Create a single virtual machine scale set configured with 10 VM instances.]
+- **[Shireen PT05 (Q78)] Azure App Service Custom Domain DNS Verification Record Type (Subdomain)**  
+  - *Trap:* Picking A (IPv4 routing record) instead of TXT (domain ownership verification record).  
+  - *Rule:* Domain ownership validation in App Service = TXT (asuid). Routing = CNAME (subdomain) or A (root). [Ans: TXT]
+- **[Shireen PT06 (Q44)] App Service Autoscale Sliding Window + Cooldown Timeline Math (Max 5 Instances)**  
+  - *Trap:* Thinking the 15-minute duration resets from zero after every 5-minute cooldown (yielding 3 or 4 instances instead of 5).  
+  - *Rule:* Cooldown does NOT wipe metric history! After cooldown expires, sustained high sliding-window average triggers immediately every cooldown cycle. [Ans: 5]
+- **[Shireen PT06 (Q46)] ARM Template Deployment Region: [resourceGroup().location] vs Default Parameter**  
+  - *Trap:* Seeing "defaultValue": "westus" in parameters.location and assuming storage accounts deploy to West US.  
+  - *Rule:* Always check each resource's actual "location" expression: [resourceGroup().location] overrides unused template parameters. [Ans: False]
+- **[Shireen PT06 (Q55)] Azure Container Registry (ACR) Admin User Sign-In Username**  
+  - *Trap:* Guessing Linux/generic usernames like root, admin, or administrator.  
+  - *Rule:* ACR Admin User login username = EXACT Registry Name (e.g., ShireenReg1). [Ans: ShireenReg1]
+- **[Shireen PT06 (Q65)] Container Apps Environment VNet Placement (Min /23 Subnet Exhaustion Check)**  
+  - *Trap:* Thinking VNet1 (/23 with a /24 subnet already used) or VNet2 (/16 with two /17 subnets) still has room for a /23 subnet.  
+  - *Rule:* Always subtract existing subnet CIDRs from total VNet address space! Two /17s = 100% of a /16; one /24 eats half a /23. [Ans: VNet3 only]
+- **[Shireen PT06 (Q66)] Container Apps Environment Minimum Dedicated Subnet Mask (/23 Legacy Consumption)**  
+  - *Trap:* Picking /26 or /24 instead of AZ-104's tested /23 Consumption-only requirement.  
+  - *Rule:* AZ-104 Container Apps VNet Consumption subnet minimum = /23 (512 IPs); modern Workload Profiles = /27 (32 IPs). [Ans: /23]
+
+### Domain 4: Implement & Manage Virtual Networking (36 rules)
+- **[TD / Baseline] Point-to-Site VPN & VNet Peering Route Propagation (Q24/Q25)**  
+  - *Trap:* Assumed Azure SDN pushes route updates dynamically to connected client VPN virtual network adapters.  
+  - *Rule:* P2S VPN clients cannot reach newly peered VNet = Re-download and re-install client VPN package.
+- **[TD Sampler] Azure Load Balancer Session Persistence (TD Timed Q4)**  
+  - *Trap:* Assuming default hash-based load balancing guarantees sticky routing, or confusing Health Probes with distribution modes.  
+  - *Rule:* Route user requests to the SAME backend VM on Azure Load Balancer = Session persistence: Client IP.
+- **[Alan PT01] Minimum NSGs for Multi-Region VNets (AR PT01 Q20)**  
+  - *Trap:* Assumed an NSG is a global subscription-level resource that can be associated with subnets in any region, thinking 1 single NSG could cover both regions.  
+  - *Rule:* NSGs are regional resources: Subnet and NSG MUST reside in the same region → 2 regions = minimum 2 NSGs.
+- **[Alan PT01] NSG Evaluation Flow for Inbound Internet RDP (AR PT01 Q21)**  
+  - *Trap:* Assumed allowing RDP on the NIC NSG alone is sufficient (or vice versa), or selected UDP for RDP traffic, or thought NIC NSG is evaluated first for inbound traffic.  
+  - *Rule:* Inbound: Subnet NSG → NIC NSG (BOTH must allow). Standard RDP = TCP 3389.
+- **[Alan PT01] Azure-Provided DNS Reverse Lookup (PTR) & Domain Suffix Taxonomy (AR PT01 Q23)**  
+  - *Trap:* Assumed the PTR lookup returns <vmname>.azureportal.com (confusing Azure's management web portal with internal DNS) or <vmname>.cloudapp.azure.com (confusing Public IP labels with private PTR).  
+  - *Rule:* Azure-provided DNS private IP reverse lookup (PTR) = <vmname>.internal.cloudapp.net. It never resolves across peered VNets without a Private DNS Zone.
+- **[Alan PT01] Subnet Without NSG vs. NIC NSG Inbound RDP (AR PT01 Q24)**  
+  - *Trap:* Assumed that an Azure subnet *must* have an NSG by default, and assumed the subnet layer would inherently block Internet RDP traffic before reaching the NIC.  
+  - *Rule:* Subnets have NO NSG by default. If a subnet has no NSG, traffic passes through freely, and ONLY the NIC-level NSG rules determine allow/deny.
+- **[Alan PT02] Azure Subnet IP Math & The 5 Reserved Addresses (AR PT02 Q21)**  
+  - *Trap:* User calculated 128 - 2 = 126 usable IPs, applying traditional on-premises networking rules (subtracting only network .0 and broadcast .255).  
+  - *Rule:* Azure Subnet Usable IPs = 2^(32 - prefix) - 5. Azure ALWAYS reserves 5 addresses per subnet (.0, .1, .2, .3, .255)!
+- **[Alan PT02] Azure Bastion Public IP Tier Requirements (Regional vs. Global) (AR PT02 Q24)**  
+  - *Trap:* User selected "Yes", assuming all Standard SKU Public IP addresses can be associated with any Standard SKU Azure service regardless of tier.  
+  - *Rule:* Azure Bastion Public IP = Standard SKU + Static Allocation + Regional Tier ONLY. Global tier is reserved for Cross-Region Load Balancers.
+- **[Alan PT02] AzureBastionSubnet Mandatory Inbound NSG Security Rules (AR PT02 Q25)**  
+  - *Trap:* User selected allowing Inbound RDP (port 3389) and SSH (port 22) on AzureBastionSubnet, confusing the management transport protocol (browser to Bastion) with the target workload protocol (Bastion to VM).  
+  - *Rule:* AzureBastionSubnet NSG: INBOUND = HTTPS (TCP 443) from Internet/GatewayManager. OUTBOUND = RDP (TCP 3389) & SSH (TCP 22) to VirtualNetwork.
+- **[Alan PT02] Service Endpoint Policies vs Default Subnet Egress (SK PT01 Q88)**  
+  - *Trap:* User answered "True", assuming service endpoint policies or regional affinity prevent VNet workloads from reaching other storage accounts outside the region.  
+  - *Rule:* Subnets WITHOUT service endpoints route to storage public endpoints over the internet. Subnets WITH Service Endpoint Policies allow whatever storage accounts the policy scopes.
+- **[Shireen PT03 (Q8)] Azure Bastion Native Client CLI Workflow**  
+  - *Trap:* Launching mstsc.exe directly and typing Bastion's public IP. Native client connections MUST be initiated via the Azure CLI or PowerShell tunnel.  
+  - *Rule:* Bastion Native Client: Standard SKU -> Enable Native Client -> CLI az network bastion rdp. [Ans: Action 3 → Action 1 → Action 6 (Upgrade to Standard SKU → Select Native Client Support → Run az network bastion rdp)]
+- **[Shireen PT03 (Q35)] ARM Template Multi-Zone Deployment VNet Connectivity**  
+  - *Trap:* Assuming Availability Zones require isolated VNets or that cross-zone NIC attachment to a single VNet is invalid. Subnets and VNets natively span all 3 zones in a region.  
+  - *Rule:* Virtual Networks span all availability zones in a region; multi-zone VMs connect to the same VNet seamlessly. [Ans: True]
+- **[Shireen PT04 (Q7)] Microsoft Entra ID Service Endpoint Addressing Reality**  
+  - *Trap:* Assuming that enabling any Service Endpoint provides a private IP address. Private IPs are provided by Azure Private Endpoints (Private Link), NOT service endpoints!  
+  - *Rule:* Service Endpoints do NOT assign private IPs to PaaS services; Microsoft Entra ID is always accessed via public IPs. [Ans: False]
+- **[Shireen PT04 (Q9)] NSG Rule Scope: Internet Deny vs Intra-VNet Traffic**  
+  - *Trap:* Skimming and seeing only "Deny HTTPS on VM1" without checking the Source! The rule blocks the Internet, NOT internal VNet traffic!  
+  - *Rule:* An NSG deny rule with Source: Internet does NOT block intra-VNet traffic between subnets. [Ans: True]
+- **[Shireen PT04 (Q12)] Standard Load Balancer Backend Pool Public IP Alignment**  
+  - *Trap:* Assuming VMs behind a load balancer cannot have public IPs. They can, provided their public IPs match the Standard SKU.  
+  - *Rule:* VMs in a Standard Load Balancer backend pool can have Standard SKU public IPs. [Ans: Yes]
+- **[Shireen PT04 (Q22)] Azure Firewall VNet Placement — Region and Resource Group Colocation**  
+  - *Trap:* Selecting VNET1 and VNET4 only based purely on region matching. Azure Firewall strictly mandates being in the SAME Resource Group as its parent VNet!  
+  - *Rule:* Azure Firewall must reside in the same region AND same Resource Group as its virtual network. [Ans: VNET1 only]
+- **[Shireen PT04 (Q37)] Remediating Disconnected VNet Peering State**  
+  - *Trap:* Attempting to modify address space or add service endpoints. A disconnected peering must be deleted and recreated.  
+  - *Rule:* To restore connectivity for a Disconnected peering, you must delete the peering and recreate it. [Ans: delete peering1]
+- **[Shireen PT04 (Q43)] Cross-Tenant Virtual Network Connectivity via VPN Gateways**  
+  - *Trap:* Attempting to change IP addresses or move VMs between tenants. VNet-to-VNet VPN is the standard mechanism for cross-tenant networking.  
+  - *Rule:* Cross-tenant VNet connectivity is achieved by creating Virtual Network Gateways for VNet-to-VNet VPN. [Ans: Create and configure virtual network gateways for the virtual networks.]
+- **[Shireen PT04 (Q48)] SAS Token Signed Resource Scope: Container vs Object for Enumeration**  
+  - *Trap:* Selecting Object. An Object-level SAS cannot enumerate or list blobs within a container!  
+  - *Rule:* Enumerating blobs in a container requires a Container-scoped SAS with Read and List permissions. [Ans: Container + Read + List]
+- **[Shireen PT04 (Q54)] Migrating Domain Controllers to Azure — Reserved IP Addresses**  
+  - *Trap:* Selecting 10.0.1.3. Candidates forget that Azure reserves .0 through .3 in all subnets!  
+  - *Rule:* Azure reserves .0, .1, .2, .3, and .255. 10.0.1.3 cannot be assigned; use automatic assignment. [Ans: Obtain an IP address automatically.]
+- **[Shireen PT04 (Q61)] UDR Address Prefix for GatewaySubnet Ingress Routing**  
+  - *Trap:* Specifying 10.0.254.0/24 (the GatewaySubnet itself) or a single subnet. The route must cover the entire VNet destination range.  
+  - *Rule:* Route table on GatewaySubnet routing ingress traffic to an NVA must specify the VNet CIDR (10.0.0.0/16). [Ans: 10.0.0.0/16]
+- **[Shireen PT04 (Q75)] Site-to-Site VPN Subnet Capacity Constraint (GatewaySubnet Exhaustion)**  
+  - *Trap:* Checking only that the address spaces of VNET1 and VNET2 do not overlap, while missing that VNET1 has exhausted all its IP space and cannot fit a GatewaySubnet!  
+  - *Rule:* A Site-to-Site VPN cannot be established if a VNet has no address space left for GatewaySubnet. [Ans: False]
+- **[Shireen PT04 (Q77)] VNet Peering CIDR Overlap Verification (10.10.10.0/24 vs 10.10.128.0/17)**  
+  - *Trap:* Seeing 10.10. in both networks and assuming they overlap! Calculating CIDR boundaries proves there is zero overlap.  
+  - *Rule:* 10.10.10.0/24 and 10.10.128.0/17 do not overlap; peering succeeds. [Ans: True]
+- **[Shireen PT04 (Q79)] Standard Load Balancer Default-Closed Security Model (Mandatory NSG)**  
+  - *Trap:* Assuming traffic flows through a Standard Load Balancer without an NSG (confusing it with Basic LB, which is open by default). Standard LB drops all traffic unless an NSG explicitly permits it!  
+  - *Rule:* Standard Load Balancers are closed by default; you MUST create and configure an NSG to allow traffic. [Ans: Create and configure an NSG]
+- **[Shireen PT05 (Q4)] App Service Custom Domain Ownership Verification (asuid TXT vs MX vs A)**  
+  - *Trap:* Confusing App Service custom domain verification (always asuid TXT) with A/CNAME routing records or Entra ID (TXT/MX).  
+  - *Rule:* App Service verification = asuid TXT record first. Subdomain routing = CNAME; Root/Apex routing = A record. Entra ID domain = TXT or MX. [Ans: Create a TXT record named asuid that includes the domain verification identifier.]
+- **[Shireen PT05 (Q17)] Azure User-Defined Route Table (RT1) Attachment Scope**  
+  - *Trap:* Thinking Route Tables can attach to VNets or individual NICs (like NSGs attach to Subnets OR NICs).  
+  - *Rule:* Route Tables attach to SUBNETS ONLY (1 RT per subnet). NSGs attach to Subnets OR NICs. [Ans: Subnet1 only]
+- **[Shireen PT05 (Q43)] Minimum Service Endpoints for VNet Peering + Same-Region Storage + Entra ID**  
+  - *Trap:* Counting 1 endpoint for storage1, 1 for storage2, or adding one for Microsoft Entra ID.  
+  - *Rule:* 1 Service Endpoint (Microsoft.Storage) covers all same-region storage accounts on that subnet; Entra ID needs 0 Service Endpoints. [Ans: 1]
+- **[Shireen PT05 (Q55)] Bluerock Case Study — Peered VNet ICMP Connectivity Through NSG Rules**  
+  - *Trap:* Thinking BackendNSG blocks all traffic to HubVNet or only permits ICMP to 10.20.1.0/24.  
+  - *Rule:* Unless a custom Deny rule matches the protocol/port, default AllowVnetOutBound permits traffic across peered VNets (VirtualNetwork service tag). [Ans: True]
+- **[Shireen PT06 (Q2)] Azure Firewall Public IP Eligibility (Standard, IPv4, Regional, Static)**  
+  - *Trap:* Including Global-tier Standard IPv4 (for Cross-Region LB only) or IPv6 public IPs for Azure Firewall.  
+  - *Rule:* Azure Firewall Public IP = IPv4 + Standard SKU + Regional Tier + Static. [Ans: IP1 only]
+- **[Shireen PT06 (Q20)] Multitenant App Service Regional VNet Integration Outbound Across Peering**  
+  - *Trap:* Thinking VNet Integration cannot reach VMs inside a peered VNet (VNet2).  
+  - *Rule:* App Service VNet Integration allows outbound calls to its host VNet AND same-region peered VNets. [Ans: True]
+- **[Shireen PT06 (Q22)] App Service Environment (ASE / Isolated Tier) Communication Across Peered VNet**  
+  - *Trap:* Thinking an ASE in VNet2 Subnet3 is isolated from peered VNet1 resources.  
+  - *Rule:* ASE lives inside the VNet natively -> communicates across VNet peering in both directions (subject to NSGs). [Ans: True]
+- **[Shireen PT06 (Q32)] Azure Backup of Unmanaged VM Disks Behind Storage Account Firewall**  
+  - *Trap:* Assuming Azure Backup automatically works during scheduled backups or VNet endpoint rules allow Microsoft.RecoveryServices by default.  
+  - *Rule:* Storage Firewall Enabled + Unmanaged Disk Backup fails ("never") unless Trusted Azure Services bypass is checked! [Ans: never]
+- **[Shireen PT06 (Q43)] Azure Bastion Concurrent SSH Scaling — Basic vs Standard SKU**  
+  - *Trap:* Trying to resize AzureBastionSubnet first instead of upgrading from Basic SKU (fixed 2 instances, no host scaling).  
+  - *Rule:* Host scaling on Bastion (>2 instances / 100 SSH sessions) requires upgrading Basic -> Standard SKU first. [Ans: Upgrade Bastion1 to the standard SKU.]
+- **[Shireen PT06 (Q53)] Azure Bastion Basic SKU Supporting Portal Browser SSH Across Peered VNets**  
+  - *Trap:* Confusing Basic SKU's lack of Native Client support (ssh.exe / mstsc.exe) with browser-based Azure Portal SSH.  
+  - *Rule:* Bastion Basic SKU = Portal browser RDP & SSH YES (across direct peering too!); Native Client (mstsc/CLI) NO. [Ans: True]
+- **[Shireen PT06 (Q67)] Standard Load Balancer Outage Caused by NSG Blocking Health Probe (AllowAzureLoadBalancerInBound)**  
+  - *Trap:* Thinking Priority 100 Allow 131.107.100.50 TCP 443 guarantees client access even when Priority 200 blocks TCP 443.  
+  - *Rule:* Custom NSG Deny TCP 443/80/Any below 65001 kills Azure Load Balancer Health Probes -> Backend VM marked Unhealthy! [Ans: Yes]
+- **[Shireen PT06 (Q71)] Public Standard Load Balancer Compatible Public IP Addresses (IPv6 Standard Static OK!)**  
+  - *Trap:* Eliminating IP3 because it is IPv6 (confusing Azure Firewall's IPv4 requirement with Azure Standard Load Balancer!).  
+  - *Rule:* Standard Load Balancer = Standard + Static (IPv4 OR IPv6 both work!). Azure Firewall = IPv4 Standard Static. [Ans: IP3 only]
+
+### Domain 5: Monitor & Maintain Azure Resources (20 rules)
+- **[TD Sampler] Cost Optimization: Azure Advisor vs. Azure Monitor (TD Sampler Q5)**  
+  - *Trap:* Selecting Azure Monitor because it monitors VM CPU and memory performance graphs.  
+  - *Rule:* Identify underutilized/idle VMs to cut costs or right-size = Always Azure Advisor (never Azure Monitor).
+- **[Alan PT01] Workload Segregation: Backup Vault vs. Recovery Services Vault (AR PT01 Q52)**  
+  - *Trap:* Assuming Recovery Services Vault protects all Azure resources, or that Backup Vault and Recovery Services Vault are interchangeable aliases.  
+  - *Rule:* Backup Vault = Disks, Blobs, AKS, PostgreSQL. Recovery Services Vault = VMs, Azure Files, SQL/HANA in VMs, On-Premises/ASR.
+- **[Alan PT01] Recovery Services Vault: Standard vs. Enhanced Backup Policies (AR PT01 Q53)**  
+  - *Trap:* Assumed the Standard Backup Policy supports all VM configurations through the Azure Portal, or assumed Standard Policy supports Ultra Disks and Premium SSD v2.  
+  - *Rule:* Standard Policy = 1/day, no Ultra/Prem SSD v2; Trusted Launch via CLI/PowerShell only. Enhanced Policy = Multiple/day, Ultra/Prem SSD v2, full Trusted Launch portal support.
+- **[Alan PT02] Recovery Services Vault vs. Backup Vault Workload Boundaries (AR PT02 Q53)**  
+  - *Trap:* User selected Blobs / Managed Disks for Recovery Services Vault, assuming Recovery Services Vault protects all Azure native resources.  
+  - *Rule:* Recovery Services Vault = Full Azure VMs + Azure Files shares + SQL in VM + MARS. Backup Vault = Managed Disks + Blobs + AKS + PostgreSQL.
+- **[Alan PT02] Azure Backup Reports & Cross-Region Log Analytics Workspaces (AR PT02 Q65)**  
+  - *Trap:* User selected "No", assuming Azure Backup diagnostic logging is restricted to the same region as the vault (conflating VM backup regional boundaries with monitoring telemetry boundaries).  
+  - *Rule:* RSV VM Backup = STRICTLY same region. RSV Diagnostic Settings / Backup Reports = CAN stream to Log Analytics in ANY region.
+- **[Alan PT02] Data Collection Rule (DCR) Event Log Filtering Query Syntax (SK PT01 Q58)**  
+  - *Trap:* User selected KQL, assuming all Azure Monitor filtering and querying uses Kusto Query Language.  
+  - *Rule:* DCR / AMA Windows Event Log filtering at collection = XPath query (System!*[System[(EventID=x)]]). Log Analytics workspace searching = KQL.
+- **[Shireen PT03 (Q67)] IIS Log Collection via Azure Monitor Agent (AMA)**  
+  - *Trap:* Looking for the legacy Microsoft Monitoring Agent (MMA) or Log Analytics VM extension. Modern log collection uses Diagnostic Settings / DCR with AMA.  
+  - *Rule:* Collect IIS logs with Azure Monitor Agent via Diagnostic settings / Data Collection Rules. [Ans: Diagnostic settings]
+- **[Shireen PT03 (Q71)] Custom RBAC Role assignableScopes Syntax**  
+  - *Trap:* Candidates guess "/subscriptions/<id>/resourceGroups" (or with wildcards). In Azure ARM REST API, "/subscriptions/<id>/resourceGroups" is an invalid, non-existent scope URI and throws a schema parsing error!  
+  - *Rule:* To allow assignment across resource groups in Sub1, assignableScopes MUST be "/subscriptions/<Sub-ID>". There is no /resourceGroups wildcard syntax. [Ans: "/subscriptions/8f3a1c92-5d47-4b6e-a2f9-71c3d8e5ab40"]
+- **[Shireen PT03 (Q74)] Azure Cost Management Budgets Enforcement Reality**  
+  - *Trap:* Believing budgets enforce spending caps by shutting down resources. Unless you configure an explicit Automation Runbook in the Action Group, Azure will NEVER shut down your VMs when a budget is exceeded!  
+  - *Rule:* Azure Budgets ALERT only; they do NOT stop or deallocate resources. [Ans: VM1 and VM2 continue running.]
+- **[Shireen PT04 (Q84)] Azure Monitor Alert Rules Calculation**  
+  - *Trap:* Confusing the number of alert rules with the number of action groups. Even if rules share action groups, each distinct monitoring signal requires its own alert rule.  
+  - *Rule:* Each distinct monitoring signal and condition requires its own Alert rule (4 signals = 4 rules). [Ans: 4]
+- **[Shireen PT04 (Q86)] App Service Backup Retention 0 Days = Indefinite Retention**  
+  - *Trap:* Interpreting "0 days retention" as "delete immediately after 0 days". In Azure App Service, 0 = unlimited/indefinite retention!  
+  - *Rule:* App Service backup retention of 0 days means backups are retained indefinitely. [Ans: False]
+- **[Shireen PT04 (Q87)] App Service Backup Slot Isolation (Staging vs Production)**  
+  - *Trap:* Assuming that backing up an App Service backs up all its deployment slots. Slots are isolated; backups apply only to the configured slot.  
+  - *Rule:* App Service backups apply strictly to the specific slot where configured; deployment slots are NOT backed up automatically. [Ans: False]
+- **[Shireen PT05 (Q7)] Network Watcher Traffic Analytics Prerequisites (Storage + Log Analytics)**  
+  - *Trap:* Selecting Azure Monitor Workbooks (visualization only) or Microsoft Sentinel (SIEM) instead of the raw Storage Account + Log Analytics Workspace pipeline.  
+  - *Rule:* Traffic Analytics needs exactly 2 resources: Storage Account (stores raw flow logs) + Log Analytics Workspace (analyzes flows). Workbooks only draw charts. [Ans: a storage account + a Log Analytics workspace]
+- **[Shireen PT05 (Q8)] Azure Monitor Action Group Email Rate Limit vs 1-Minute Alert Frequency**  
+  - *Trap:* Confusing the 1 SMS per 5 minutes cap (12/hour) with Email throttling or thinking alerts suppress duplicate emails below 100/hr.  
+  - *Rule:* Production Email limit = 100/hour per address/region. 1 alert/min = 60/hour -> all 60 emails arrive. [Ans: 60]
+- **[Shireen PT05 (Q9)] Azure Monitor Action Group SMS Rate Limit (1 SMS Every 5 Minutes = 12/Hour)**  
+  - *Trap:* Assuming SMS notifies on every 1-minute alert trigger (60/hr) just like Email, or assuming 0.  
+  - *Rule:* SMS and Voice calls are rate-limited to 1 every 5 minutes per phone number = max 12/hour. [Ans: 12]
+- **[Shireen PT05 (Q12)] Azure VM Backup Restore — Minimizing Service Downtime**  
+  - *Trap:* Choosing Replace existing, which shuts down/overwrites the running VM disks during restoration.  
+  - *Rule:* Minimize downtime during VM restore -> Create new (not Replace existing). Notice also: instant snapshots only kept 5 days, so 8-day restore reads from vault storage. [Ans: Restore VM1 by using the Create new restore configuration option.]
+- **[Shireen PT05 (Q36)] Network Watcher Connection Monitor vs Packet Capture**  
+  - *Trap:* Seeing "continuous 3-hour window" and picking Connection Monitor because "continuous" sounds right.  
+  - *Rule:* Inspect actual network traffic -> Packet Capture (up to 5 hrs standard / 7 days continuous) or NSG/VNet Flow Logs + Traffic Analytics; Latency/up-down probes -> Connection Monitor. [Ans: No]
+- **[Shireen PT05 (Q61)] Azure Monitor Alert User Response Transitions (Bidirectional Lifecycle)**  
+  - *Trap:* Assuming Closed is a permanent/terminal alert state that cannot be reopened.  
+  - *Rule:* Alert User Response (New <-> Acknowledged <-> Closed) moves freely in ANY direction, even after Closed. [Ans: can be updated to either New or Acknowledged]
+- **[Shireen PT06 (Q27)] Activity Log Administrative Alerts — RG Scope + VM Scope Triggered Together**  
+  - *Trap:* Thinking attaching a virtual disk only triggers the VM alert (Alert2) or neither.  
+  - *Rule:* ARM Create/Update/Delete inside an RG fires alerts scoped to the Resource Group AND alerts scoped to the specific resource. [Ans: Alert1 and Alert2 are triggered]
+- **[Shireen PT06 (Q82)] Azure Monitor Alert Target for VM Windows System Event Logs**  
+  - *Trap:* Selecting the VM or "metric alert" when alerting on Windows OS Event Logs.  
+  - *Rule:* Alerting on OS Event Logs / Syslog / KQL queries -> Target resource = Log Analytics Workspace (Log Search alert). [Ans: Azure Log Analytics workspace]
